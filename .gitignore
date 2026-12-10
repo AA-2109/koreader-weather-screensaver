@@ -1,0 +1,18 @@
+# Generated / local artefacts — never commit these.
+*.png
+*.tmp
+weather.png
+weather.png.tmp
+/tmp/
+.DS_Store
+Thumbs.db
+
+# LuaRocks / local Lua build artefacts
+luarocks/
+*.rock
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*~
