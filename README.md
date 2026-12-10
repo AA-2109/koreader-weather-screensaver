@@ -36,6 +36,20 @@ entry no longer lives there.)
 > syntax-checked and needs a first run on a Paperwhite 4. See
 > [WORKLOG.md](WORKLOG.md).
 
+
+## Designs
+
+Four screensaver layouts, switchable from the menu
+(≡ → Tools → Weather Screensaver → Design…):
+
+- **Classic** — the full dashboard: big temperature, condition, details, 3-day forecast.
+- **Minimal** — just the location, one big icon, a huge temperature, condition and feels-like.
+- **Forecast** — current conditions as a compact header, the 3-day forecast as the main element.
+- **Compact** — everything dense on one screen: icon + temperature side by side, detail rows in two columns, smaller forecast strip.
+
+The design is saved with the other settings; changing it takes effect on the next Update.
+Design names are translated into all 31 supported languages.
+
 ## Install
 
 1. **KOReader on a Kindle Paperwhite 4 requires a jailbreak.**
@@ -171,7 +185,7 @@ tests/
 ## Tests
 
 ```sh
-lua5.4 tests/run_tests.lua        # 83 Lua tests, must all pass
+lua5.4 tests/run_tests.lua        # 89 Lua tests, must all pass
 python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 ```
 

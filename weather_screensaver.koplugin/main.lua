@@ -117,6 +117,24 @@ function WeatherScreensaver:setLanguage(code)
     return true
 end
 
+function WeatherScreensaver:setDesign(design)
+    local stored = koreader_adapter.load_settings(config.DEFAULTS)
+    stored.design = design
+    local cfg, errs = config.from_user(stored)
+    if not cfg then
+        koreader_adapter.show_message(
+            T(stored, "bad_config") .. table.concat(errs, "; "))
+        return false
+    end
+    local ok, save_err = koreader_adapter.save_settings(cfg)
+    if not ok then
+        koreader_adapter.show_message(
+            T(cfg, "could_not_save") .. tostring(save_err))
+        return false
+    end
+    return true
+end
+
 function WeatherScreensaver:setCustomLocation()
     local UIManager = nil
     local ok_ui, ui_mod = pcall(require, "ui/uimanager")
@@ -336,6 +354,20 @@ function WeatherScreensaver:addToMainMenu(menu_items)
             end,
         }
     end
+    local design_items = {}
+    for _, d in ipairs(config.DESIGNS) do
+        local entry = d -- capture per iteration
+        design_items[#design_items + 1] = {
+            text = MT("design_" .. entry),
+            checked_func = function()
+                local cfg = self:getConfig()
+                return cfg ~= nil and cfg.design == entry
+            end,
+            callback = function()
+                self:setDesign(entry)
+            end,
+        }
+    end
     menu_items.weather_screensaver = {
         text = MT("plugin_name"),
         sorting_hint = "tools",
@@ -359,6 +391,10 @@ function WeatherScreensaver:addToMainMenu(menu_items)
                 sub_item_table = language_items,
             },
             {
+                text = MT("design_menu"),
+                sub_item_table = design_items,
+            },
+            {
                 text = MT("show_settings"),
                 callback = function()
                     local cfg, cfg_err = self:getConfig()
@@ -373,6 +409,7 @@ function WeatherScreensaver:addToMainMenu(menu_items)
                         .. T(cfg, "timezone_label") .. cfg.timezone .. "\n"
                         .. T(cfg, "size_label") .. cfg.screen_width .. "x" .. cfg.screen_height .. "\n"
                         .. T(cfg, "units_label") .. cfg.temperature_unit .. ", " .. cfg.wind_speed_unit .. "\n"
+                        .. T(cfg, "design_label") .. i18n.t(cfg.language, "design_" .. cfg.design) .. "\n"
                         .. T(cfg, "output_label") .. cfg.output_path)
                 end,
             },

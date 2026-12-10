@@ -76,6 +76,8 @@ i18n.UI_KEYS = {
     "no_city_suffix", "updated", "update_failed", "last_good",
     "location_label", "timezone_label", "size_label", "units_label",
     "output_label", "language_menu", "search_hint",
+    "design_menu", "design_classic", "design_minimal",
+    "design_forecast", "design_compact",
 }
 
 i18n.LABEL_KEYS = { "feels_like", "humidity", "wind", "pressure",
@@ -121,8 +123,14 @@ local EN = {
         size_label = "Size: ",
         units_label = "Units: ",
         output_label = "Output: ",
+        design_label = "Design: ",
         language_menu = "Language…",
         search_hint = "e.g. Gdynia",
+        design_menu = "Design…",
+        design_classic = "Classic",
+        design_minimal = "Minimal",
+        design_forecast = "Forecast",
+        design_compact = "Compact",
     },
     labels = {
         feels_like = "Feels like",
@@ -214,8 +222,14 @@ local function ensure_loaded()
             size_label = "Rozmiar: ",
             units_label = "Jednostki: ",
             output_label = "Wyjście: ",
+            design_label = "Wygląd: ",
             language_menu = "Język…",
             search_hint = "np. Gdynia",
+            design_menu = "Wygląd…",
+            design_classic = "Klasyczny",
+            design_minimal = "Minimalny",
+            design_forecast = "Prognoza",
+            design_compact = "Kompaktowy",
         },
         labels = {
             feels_like = "Odczuwalna",

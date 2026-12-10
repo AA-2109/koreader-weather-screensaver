@@ -60,7 +60,7 @@ else
     local list = { "test_json", "test_weather_codes", "test_weather",
                    "test_png", "test_config", "test_locations", "test_render",
                    "test_output", "test_generate", "test_http_adapter",
-                   "test_i18n", "test_syntax" }
+                   "test_i18n", "test_design", "test_syntax" }
     for _, name in ipairs(list) do files[#files + 1] = script_dir .. "/" .. name .. ".lua" end
 end
 

@@ -160,10 +160,7 @@ local function fit_text(text, scale, max_width)
     return scale, font.text_width(text, scale)
 end
 
---- Compute the dashboard layout for a weather table + config.
--- Returns a table of drawn elements; `overflow` lists any line that still
--- does not fit even at scale 1 (should be empty at every supported size).
-function render.layout(w, cfg)
+local function layout_classic(w, cfg)
     local W, H = cfg.screen_width, cfg.screen_height
     local margin = math.floor(W * 0.052) -- ~56 px at 1072 wide
     local inner = W - 2 * margin
@@ -308,6 +305,238 @@ function render.layout(w, cfg)
                   x = math.floor((W - fw) / 2), y = footer_y, width = fw }
 
     return { width = W, height = H, elements = L, overflow = overflow }
+end
+
+
+--- Shared layout context for the alternative designs.
+local function new_ctx(w, cfg)
+    local W, H = cfg.screen_width, cfg.screen_height
+    local margin = math.floor(W * 0.052)
+    local inner = W - 2 * margin
+    local ctx = { W = W, H = H, margin = margin, inner = inner,
+                  lang = cfg.language, L = {}, overflow = {} }
+    function ctx.add(kind, text, scale, y, align)
+        local s, tw = fit_text(text, scale, ctx.inner)
+        if tw > ctx.inner then ctx.overflow[#ctx.overflow + 1] = text end
+        local x = ctx.margin
+        if align == "center" then x = math.floor((ctx.W - tw) / 2)
+        elseif align == "right" then x = ctx.W - ctx.margin - tw end
+        ctx.L[#ctx.L + 1] = { kind = kind, text = text, scale = s, x = x, y = y, width = tw }
+        return ctx.L[#ctx.L]
+    end
+    function ctx.header()
+        local y = math.floor(ctx.H * 0.033)
+        ctx.add("location", cfg.location_name, 4, y, "left")
+        y = y + 4 * 7 + 14
+        local when = weather.format_time(w.time) or ""
+        local date = ""
+        if type(w.time) == "string" then date = string.sub(w.time, 1, 10) end
+        local sub = date
+        if when ~= "" then sub = sub .. "  " .. when end
+        if sub ~= "" then ctx.add("datetime", sub, 2, y, "left") end
+        return y + 2 * 7 + 14
+    end
+    function ctx.footer()
+        local fs, fw = fit_text("Open-Meteo", 2, ctx.inner)
+        ctx.L[#ctx.L + 1] = { kind = "footer", text = "Open-Meteo", scale = fs,
+                      x = math.floor((ctx.W - fw) / 2),
+                      y = ctx.H - 6 - 8 - 2 * 7, width = fw }
+    end
+    function ctx.detail_rows(rows, y, scale, row_h)
+        for _, row in ipairs(rows) do
+            ctx.add("detail_label", row[1], scale, y, "left")
+            ctx.add("detail_value", row[2], scale, y, "right")
+            y = y + row_h
+        end
+        return y
+    end
+    return ctx
+end
+
+local function detail_rows_for(w, cfg)
+    local labels = i18n.labels(cfg.language)
+    local rows = {}
+    if w.humidity ~= nil then
+        rows[#rows + 1] = { labels.humidity, tostring(math.floor(w.humidity + 0.5)) .. "%" }
+    end
+    if w.wind_speed ~= nil then
+        local v = weather.format_wind_speed(w.wind_speed, cfg.wind_speed_unit)
+        local dir = weather.wind_compass(w.wind_direction)
+        if dir then v = v .. " " .. dir end
+        rows[#rows + 1] = { labels.wind, v }
+    end
+    if w.pressure ~= nil then
+        rows[#rows + 1] = { labels.pressure, tostring(math.floor(w.pressure + 0.5)) .. " hPa" }
+    end
+    if w.cloud_cover ~= nil then
+        rows[#rows + 1] = { labels.cloud, tostring(math.floor(w.cloud_cover + 0.5)) .. "%" }
+    end
+    if w.precipitation ~= nil then
+        rows[#rows + 1] = { labels.precip, string.format("%.1f mm", w.precipitation) }
+    end
+    if w.wind_gusts ~= nil then
+        rows[#rows + 1] = { labels.gusts, weather.format_wind_speed(w.wind_gusts, cfg.wind_speed_unit) }
+    end
+    return rows
+end
+
+local function daily_strip(ctx, w, cfg, y, icon_size, date_scale, temp_scale, precip_scale)
+    local W, margin, inner = ctx.W, ctx.margin, ctx.inner
+    ctx.L[#ctx.L + 1] = { kind = "divider", y = y - 26, x1 = margin, x2 = W - margin }
+    if not (cfg.show_daily and w.daily) then return y end
+    local n = math.min(#w.daily, 3)
+    local col_w = math.floor(inner / n)
+    for i = 1, n do
+        local day = w.daily[i]
+        local cx = margin + math.floor((i - 0.5) * col_w)
+        local dlabel = weather.format_day(day.date)
+        local s1, tw1 = fit_text(dlabel, date_scale, col_w)
+        ctx.L[#ctx.L + 1] = { kind = "day_date", text = dlabel, scale = s1,
+                      x = cx - math.floor(tw1 / 2), y = y, width = tw1 }
+        local ic = day.weather_code and weather_codes.icon_for(day.weather_code) or "unknown"
+        ctx.L[#ctx.L + 1] = { kind = "day_icon", icon = ic, cx = cx,
+                      cy = y + 30 + math.floor(icon_size / 2), size = icon_size }
+        local temps = ""
+        if day.temp_max ~= nil and day.temp_min ~= nil then
+            temps = weather.format_temperature(day.temp_max, cfg.temperature_unit)
+                .. " / " .. weather.format_temperature(day.temp_min, cfg.temperature_unit)
+        end
+        local s2, tw2 = fit_text(temps, temp_scale, col_w)
+        ctx.L[#ctx.L + 1] = { kind = "day_temps", text = temps, scale = s2,
+                      x = cx - math.floor(tw2 / 2), y = y + 30 + icon_size + 10, width = tw2 }
+        if day.precip_probability ~= nil then
+            local pp = tostring(math.floor(day.precip_probability + 0.5)) .. "%"
+            local s3, tw3 = fit_text(pp, precip_scale, col_w)
+            ctx.L[#ctx.L + 1] = { kind = "day_precip", text = pp, scale = s3,
+                          x = cx - math.floor(tw3 / 2),
+                          y = y + 30 + icon_size + 10 + temp_scale * 7 + 12, width = tw3 }
+        end
+    end
+    return y + 30 + icon_size + 10 + temp_scale * 7 + 12 + precip_scale * 7
+end
+
+--- Minimal: location + date, one big icon, one huge temperature,
+-- condition and feels-like. No detail rows, no forecast strip.
+local function layout_minimal(w, cfg)
+    local ctx = new_ctx(w, cfg)
+    ctx.header()
+    local W, H = ctx.W, ctx.H
+    local icon_size = math.floor(W * 0.38)
+    ctx.L[#ctx.L + 1] = { kind = "icon", icon = weather_codes.icon_for(w.weather_code),
+                  cx = math.floor(W / 2), cy = math.floor(H * 0.27), size = icon_size }
+    local temp_y = math.floor(H * 0.47)
+    ctx.add("temp", weather.format_temperature(w.temperature, cfg.temperature_unit),
+        16, temp_y, "center")
+    local cond_y = temp_y + 16 * 7 + 30
+    ctx.add("condition", weather.describe(w, cfg.language), 5, cond_y, "center")
+    if w.apparent_temperature ~= nil then
+        local feels_y = cond_y + 5 * 7 + 24
+        ctx.add("feels", i18n.labels(cfg.language).feels_like .. " " ..
+            weather.format_temperature(w.apparent_temperature, cfg.temperature_unit),
+            3, feels_y, "center")
+    end
+    ctx.footer()
+    return { width = W, height = H, elements = ctx.L, overflow = ctx.overflow }
+end
+
+--- Forecast: current conditions as a compact header, the 3-day strip
+-- as the main element, detail rows below it.
+local function layout_forecast(w, cfg)
+    local ctx = new_ctx(w, cfg)
+    local y = ctx.header()
+    local W, H, margin = ctx.W, ctx.H, ctx.margin
+    local icon_size = math.floor(W * 0.22)
+    local icon_cx = margin + math.floor(icon_size / 2)
+    local icon_cy = y + math.floor(icon_size / 2) + 10
+    ctx.L[#ctx.L + 1] = { kind = "icon", icon = weather_codes.icon_for(w.weather_code),
+                  cx = icon_cx, cy = icon_cy, size = icon_size }
+    local tx = margin + icon_size + 20
+    local temp = weather.format_temperature(w.temperature, cfg.temperature_unit)
+    local s, tw = fit_text(temp, 8, W - tx - margin)
+    ctx.L[#ctx.L + 1] = { kind = "temp", text = temp, scale = s, x = tx,
+                  y = y + 10, width = tw }
+    local cond_y = y + 10 + 8 * 7 + 16
+    local cs, ctw = fit_text(weather.describe(w, cfg.language), 3, W - tx - margin)
+    ctx.L[#ctx.L + 1] = { kind = "condition", text = weather.describe(w, cfg.language),
+                  scale = cs, x = tx, y = cond_y, width = ctw }
+    local below = y + icon_size + 30
+    if w.apparent_temperature ~= nil then
+        ctx.add("feels", i18n.labels(cfg.language).feels_like .. " " ..
+            weather.format_temperature(w.apparent_temperature, cfg.temperature_unit),
+            2, below, "left")
+        below = below + 2 * 7 + 14
+    end
+    local strip_bottom = daily_strip(ctx, w, cfg, below + 26, 110, 3, 4, 3)
+    local rows = detail_rows_for(w, cfg)
+    local row_y = strip_bottom + 30
+    -- Only as many detail rows as fit above the footer.
+    local footer_top = H - 6 - 8 - 2 * 7 - 10
+    local row_h = 2 * 7 + 18
+    for _, row in ipairs(rows) do
+        if row_y + row_h > footer_top then break end
+        ctx.add("detail_label", row[1], 2, row_y, "left")
+        ctx.add("detail_value", row[2], 2, row_y, "right")
+        row_y = row_y + row_h
+    end
+    ctx.footer()
+    return { width = W, height = H, elements = ctx.L, overflow = ctx.overflow }
+end
+
+--- Compact: icon + temperature side by side, detail rows in two
+-- columns, a smaller daily strip — everything on one screen.
+local function layout_compact(w, cfg)
+    local ctx = new_ctx(w, cfg)
+    local y = ctx.header()
+    local W, H, margin, inner = ctx.W, ctx.H, ctx.margin, ctx.inner
+    local icon_size = math.floor(W * 0.20)
+    local icon_cx = margin + math.floor(icon_size / 2)
+    local icon_cy = y + math.floor(icon_size / 2) + 6
+    ctx.L[#ctx.L + 1] = { kind = "icon", icon = weather_codes.icon_for(w.weather_code),
+                  cx = icon_cx, cy = icon_cy, size = icon_size }
+    local tx = margin + icon_size + 16
+    local temp = weather.format_temperature(w.temperature, cfg.temperature_unit)
+    local s, tw = fit_text(temp, 9, W - tx - margin)
+    ctx.L[#ctx.L + 1] = { kind = "temp", text = temp, scale = s, x = tx,
+                  y = y + 6, width = tw }
+    local cond_y = y + 6 + 9 * 7 + 12
+    local cs, ctw = fit_text(weather.describe(w, cfg.language), 3, W - tx - margin)
+    ctx.L[#ctx.L + 1] = { kind = "condition", text = weather.describe(w, cfg.language),
+                  scale = cs, x = tx, y = cond_y, width = ctw }
+    local rows = detail_rows_for(w, cfg)
+    local row_y = y + icon_size + 26
+    ctx.L[#ctx.L + 1] = { kind = "divider", y = row_y - 14, x1 = margin, x2 = W - margin }
+    -- Two columns of detail rows.
+    local half = math.floor(inner / 2)
+    local row_h = 2 * 7 + 16
+    local col_y = { row_y, row_y }
+    for i, row in ipairs(rows) do
+        local col = (i - 1) % 2
+        local x0 = margin + col * (half + 20)
+        local max_w = half - 20
+        local ls, lw = fit_text(row[1], 2, max_w)
+        ctx.L[#ctx.L + 1] = { kind = "detail_label", text = row[1], scale = ls,
+                      x = x0, y = col_y[col + 1], width = lw }
+        local vs, vw = fit_text(row[2], 2, max_w)
+        ctx.L[#ctx.L + 1] = { kind = "detail_value", text = row[2], scale = vs,
+                      x = x0 + max_w - vw, y = col_y[col + 1], width = vw }
+        col_y[col + 1] = col_y[col + 1] + row_h
+    end
+    local details_bottom = math.max(col_y[1], col_y[2])
+    local strip_bottom = daily_strip(ctx, w, cfg, details_bottom + 26, 64, 2, 3, 2)
+    ctx.footer()
+    return { width = W, height = H, elements = ctx.L, overflow = ctx.overflow }
+end
+
+--- Compute the layout for a weather table + config, in the configured
+-- design (cfg.design: "classic", "minimal", "forecast" or "compact").
+-- Returns a table of drawn elements; `overflow` lists any line that still
+-- does not fit even at scale 1 (should be empty at every supported size).
+function render.layout(w, cfg)
+    local design = (cfg and cfg.design) or "classic"
+    if design == "minimal" then return layout_minimal(w, cfg) end
+    if design == "forecast" then return layout_forecast(w, cfg) end
+    if design == "compact" then return layout_compact(w, cfg) end
+    return layout_classic(w, cfg)
 end
 
 --- Render a weather table + config into {width, height, pixels, png, layout}.

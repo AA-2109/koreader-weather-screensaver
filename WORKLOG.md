@@ -442,3 +442,34 @@ light snow), both fixed locally (not pushed):
   WINDBOEN — no "?" glyphs.
 - Not yet pushed to GitHub; not yet verified in the emulator menu (Language submenu)
   or on a real Paperwhite.
+
+## Screensaver designs (2026-12-10, not yet pushed)
+
+- Artem asked for a way to choose a screensaver design.
+- Four designs, `config.design` (default `classic`): classic (the existing dashboard,
+  unchanged), minimal (location + date, big icon, huge temperature, condition, feels-like;
+  no details, no forecast), forecast (current conditions as a compact header, the 3-day
+  strip as the main element, detail rows below), compact (icon + temperature side by
+  side, detail rows in two columns, smaller daily strip).
+- Menu: ≡ → Tools → Weather Screensaver → Design… with a checkmark on the current
+  design; `setDesign()` saves via `G_reader_settings` like `setLanguage()`. "Show
+  current settings" now also shows the design. Design names are localised: 5 new i18n
+  keys (design_menu + 4 names) added to EN/pl in `i18n.lua` and to all 31 languages
+  by 4 translator subagents.
+- Tests: new `tests/test_design.lua` — config validation, all design names translated,
+  no overflow at 1072x1448 and 320x240, layouts differ structurally, no overflow for
+  every design × every language × every WMO code. **89 passed, 0 failed** on KOReader
+  LuaJIT; Python PNG check passed (via LUA=luajit, since lua5.4 is gone after a VM
+  replacement). Sample PNGs for all four designs rendered and checked visually:
+  minimal is clean and huge, forecast puts the 3-day strip in the middle, compact fits
+  everything densely — no "?" glyphs, no overflow.
+- Emulator run 5 (TEST-REPORT-v5.md) — Design submenu VERIFIED on desktop KOReader
+  v2026.07.1, fresh ko-data5. Plugin loaded cleanly (only the known PluginLoader
+  warning, no crash.log). Menu path ≡ → Tools → Page 2 → "Pogoda na wygaszaczu ▸"
+  (Polish plugin title, KOReader UI itself English). Design submenu shows
+  "Wygląd… ▸" with ☑ Klasyczny, ☐ Minimalny, ☐ Prognoza, ☐ Kompaktowy.
+  Picking Minimalny moved the checkmark and "Show current settings" showed
+  "Wygląd: Minimalny". Picking Prognoza then persisted to disk:
+  ko-data5/settings.reader.lua contains ["design"] = "forecast" after a clean
+  exit. No live Update attempted (known VM proxy TLS block). Not yet pushed
+  to GitHub.

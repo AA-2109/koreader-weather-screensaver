@@ -30,6 +30,7 @@ config.DEFAULTS = {
     output_path = "weather.png",
     show_daily = true,
     update_on_start = false,
+    design = "classic",
 }
 
 -- 31 European languages, Russian excluded at the user's request.
@@ -42,6 +43,12 @@ local VALID_LANGUAGES = { bg = true, bs = true, cs = true, da = true,
     sr = true, sv = true, uk = true }
 local VALID_TEMP_UNITS = { celsius = true, fahrenheit = true }
 local VALID_WIND_UNITS = { kmh = true, ms = true, mph = true, kn = true }
+-- Screensaver designs: classic (full dashboard), minimal (big
+-- temperature only), forecast (3-day strip is the main element),
+-- compact (everything dense on one screen).
+local VALID_DESIGNS = { classic = true, minimal = true,
+                        forecast = true, compact = true }
+config.DESIGNS = { "classic", "minimal", "forecast", "compact" }
 
 local function is_number(v) return type(v) == "number" end
 local function is_integer(v)
@@ -120,6 +127,12 @@ function config.validate(cfg)
     end
     if cfg.update_on_start ~= nil and type(cfg.update_on_start) ~= "boolean" then
         err("update_on_start must be a boolean")
+    end
+    if type(cfg.design) == "string" then
+        cfg.design = string.lower(cfg.design)
+    end
+    if not VALID_DESIGNS[cfg.design] then
+        err("design must be 'classic', 'minimal', 'forecast' or 'compact'")
     end
 
     if #errors > 0 then return nil, errors end
