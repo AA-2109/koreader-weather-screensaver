@@ -138,7 +138,7 @@ tests/
 ## Tests
 
 ```sh
-lua5.4 tests/run_tests.lua        # 59 Lua tests, must all pass
+lua5.4 tests/run_tests.lua        # 61 Lua tests, must all pass
 python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 ```
 

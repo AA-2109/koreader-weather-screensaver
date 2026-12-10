@@ -37,11 +37,31 @@ run("output: a failed write preserves the last good image", function()
     setup()
     local path = TMPDIR .. "/weather.png"
     output.write_png_atomic(path, "GOOD")
-    -- Missing directory: the temp file cannot be created.
-    local ok, err = output.write_png_atomic(TMPDIR .. "/nope/weather.png", "BAD")
+    -- Parent is a regular file, so the directory cannot be created
+    -- and the temp file cannot be opened: the write must fail.
+    local blocker = TMPDIR .. "/blocker"
+    local bf = io.open(blocker, "wb"); bf:write("x"); bf:close()
+    local ok, err = output.write_png_atomic(blocker .. "/weather.png", "BAD")
     assert_nil(ok)
     assert_not_nil(err)
     assert_eq(read_file(path), "GOOD")
+end)
+
+run("output: creates a missing nested directory (screensaver folder)", function()
+    setup()
+    local path = TMPDIR .. "/screensaver/weather.png"
+    local ok, err = output.write_png_atomic(path, "PNGDATA")
+    assert_true(ok, err)
+    assert_eq(read_file(path), "PNGDATA")
+    assert_nil(read_file(path .. ".tmp"))
+end)
+
+run("output: creates several missing nested directories", function()
+    setup()
+    local path = TMPDIR .. "/a/b/c/weather.png"
+    local ok, err = output.write_png_atomic(path, "PNGDATA")
+    assert_true(ok, err)
+    assert_eq(read_file(path), "PNGDATA")
 end)
 
 run("output: empty path / empty data are rejected", function()

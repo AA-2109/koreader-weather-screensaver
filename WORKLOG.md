@@ -207,6 +207,33 @@ light snow), both fixed locally (not pushed):
 - **No v2 ZIP was packaged** from this run, because the emulator
   re-test did not produce a successful update / `weather.png`.
 
+## Fixes — missing screensaver folder (2026-12-10, real Kindle)
+
+- **Bug reported by Artem on the real device:** "cannot save screensaver
+  image, cannot open temp file ./screensaver/weather.png.tmp: No such
+  file or directory". This is the first real-device failure after the
+  redirect fix — the fetch now works, the render works, but the write
+  fails.
+- **Cause:** `output.write_png_atomic` opened `<path>.tmp` directly
+  without ever creating its parent directory. On a fresh install the
+  `screensaver/` folder under the KOReader data dir does not exist, so
+  `io.open` fails with ENOENT. The old test suite even pinned this
+  behaviour (a write to a missing directory was expected to fail).
+- **Fix:** `output.lua` now creates the parent directory before
+  opening the temp file (recursive `lfs.mkdir` when available, else
+  `mkdir -p` via the shell, stderr silenced; best-effort — if creation
+  is impossible the original open error is still reported).
+- **Tests:** `test_output.lua` updated — the failed-write test now uses
+  a regular file as the parent (creation genuinely impossible, last
+  good image still preserved), plus 2 new tests: writing to a missing
+  `screensaver/` folder creates it, and writing to several missing
+  nested folders creates them. `lua5.4 tests/run_tests.lua` —
+  **61 passed, 0 failed** (59 before + 2 new); Python PNG check passed.
+- **Not verified end-to-end on a device:** the emulator cannot verify
+  the live update (VM egress proxy blocks KOReader TLS, see above), so
+  the real-device test is Artem running Update on the Paperwhite after
+  installing this version.
+
 ## TODO (device testing, in order)
 
 1. Copy `.koplugin` to a jailbroken Paperwhite 4, restart KOReader,
