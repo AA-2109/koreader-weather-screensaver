@@ -487,3 +487,28 @@ light snow), both fixed locally (not pushed):
   89 tests with design/localisation/transliteration coverage; Limitations updated
   (transliteration, AI-written translations, emulator vs real-device verification).
   Artem's user-attachments sample image link was kept as-is. Tests still 89/0.
+
+## Developer documentation (2026-12-10, not yet pushed)
+
+- Artem asked for full documentation for every file and method, in docs/, with
+  examples for other developers.
+- New `docs/`: `README.md` (index), `architecture.md` (two-layer design, data flow,
+  failure model), `development.md` (tests, sample PNGs, emulator, recipes for adding
+  a language/design/weather code/menu item), and `docs/api/` with one page per
+  module: main, koreader-adapter, meta, config, locations, i18n, weather,
+  weather-codes, json-min, http-adapter, render, font5x7, png, output, generate
+  (15 pages, ~4,800 lines). Written by 5 subagents in parallel, each verifying its
+  examples against the code with LuaJIT. Main README now links to docs/README.md.
+- Verification by the main agent: 102 documented function headings cross-checked
+  against the source — all exist; 41 runnable Lua examples in the Examples sections
+  all parse with LuaJIT; the 37 other ```lua blocks that failed a naive parse check
+  are signature/value fragments by design (e.g. `weather.build_url(cfg) --> string`),
+  not runnable code. Docs index links all resolve.
+- Real bug found while writing the docs: the "dialog unavailable" / search-failure
+  popups in main.lua called T(cfg, ...) in functions that never define cfg, so they
+  silently fell back to English. FIXED: T now also accepts a language-code string,
+  new WeatherScreensaver:lang() method reads the language from saved settings, and
+  the 6 affected calls use T(self:lang(), ...). Regression test added in
+  test_syntax.lua. Tests now 90 passed, 0 failed. docs/api/main.md updated for the
+  fix (T signature + lang() + corrected caveat).
+- Not yet pushed to GitHub.

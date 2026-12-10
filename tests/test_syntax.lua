@@ -28,3 +28,20 @@ run("syntax: menu entry sits directly in Tools, not under More tools", function(
     assert_true(not string.find(src, 'sorting_hint = "more_tools"', 1, true),
         'sorting_hint must not be "more_tools"')
 end)
+
+-- Regression: the "dialog unavailable" / search-failure popups used to
+-- call T(cfg, ...) in functions that never define cfg, so they silently
+-- fell back to English. They must use T(self:lang(), ...) instead.
+run("syntax: popups without a cfg use self:lang(), not T(cfg, ...)", function()
+    local f = io.open(plugin_dir .. "/main.lua", "r")
+    assert_not_nil(f, "main.lua must be readable")
+    local src = f:read("*a")
+    f:close()
+    for _, key in ipairs({ "custom_unavailable", "results_unavailable",
+                           "type_city", "search_failed", "no_city_prefix",
+                           "search_unavailable" }) do
+        assert_true(not string.find(src, 'T(cfg, "' .. key .. '")', 1, true),
+            'T(cfg, "' .. key .. '") must not appear; use T(self:lang(), ...) instead')
+        assert_contains(src, 'T(self:lang(), "' .. key .. '")')
+    end
+end)

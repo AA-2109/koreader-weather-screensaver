@@ -263,6 +263,10 @@ CI (`.github/workflows/test.yml`) runs both commands on every push/PR.
 
 ## Prior art
 
+Developer documentation — architecture, API reference for every
+module, and how-to recipes (adding a language, a design, a weather
+code): [docs/README.md](docs/README.md).
+
 [fiksr/dynamicscreensaver.koplugin](https://github.com/fiksr/dynamicscreensaver.koplugin)
 — a public KOReader plugin with the same idea (dynamic weather
 screensaver via Open-Meteo). Studied as prior art for plugin structure

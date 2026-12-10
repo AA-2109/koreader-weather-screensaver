@@ -25,8 +25,15 @@ local output = require("output")
 
 --- Translate a UI key in the language of `cfg` (or English when cfg
 -- is nil, e.g. on the bad-configuration branch where there is no cfg).
+-- `cfg` may also be a language code string.
 local function T(cfg, key)
-    return i18n.t(cfg and cfg.language or "en", key)
+    local lang = "en"
+    if type(cfg) == "string" then
+        lang = cfg
+    elseif cfg then
+        lang = cfg.language or "en"
+    end
+    return i18n.t(lang, key)
 end
 
 local WeatherScreensaver = WidgetContainer:extend{
@@ -50,6 +57,12 @@ function WeatherScreensaver:getConfig()
     cfg.screen_width, cfg.screen_height = w, h
     cfg.output_path = koreader_adapter.resolve_output_path(cfg.output_path)
     return cfg
+end
+
+--- Current UI language code ("en" when the config cannot be read).
+function WeatherScreensaver:lang()
+    local cfg = self:getConfig()
+    return cfg and cfg.language or "en"
 end
 
 function WeatherScreensaver:updateNow()
@@ -142,7 +155,7 @@ function WeatherScreensaver:setCustomLocation()
     local ok_dlg, MultiInputDialog = pcall(require, "ui/widget/multiinputdialog")
     if not (UIManager and ok_dlg and MultiInputDialog) then
         koreader_adapter.show_message(
-            T(cfg, "custom_unavailable"))
+            T(self:lang(), "custom_unavailable"))
         return
     end
     local cfg, cfg_err = self:getConfig()
@@ -211,7 +224,7 @@ function WeatherScreensaver:showSearchResults(results)
     local ok_dlg, ButtonDialog = pcall(require, "ui/widget/buttondialog")
     if not (ok_ui and UIManager and ok_dlg and ButtonDialog) then
         koreader_adapter.show_message(
-            T(cfg, "results_unavailable"))
+            T(self:lang(), "results_unavailable"))
         return
     end
     local dialog
@@ -248,7 +261,7 @@ function WeatherScreensaver:runCitySearch(query)
     local url = locations.search_url(query)
     if not url then
         koreader_adapter.show_message(
-            T(cfg, "type_city"))
+            T(self:lang(), "type_city"))
         return
     end
     local function do_search()
@@ -257,12 +270,12 @@ function WeatherScreensaver:runCitySearch(query)
             body, code, err, http_adapter.decode_json)
         if not results then
             koreader_adapter.show_message(
-                T(cfg, "search_failed") .. table.concat(rerrs, "; "))
+                T(self:lang(), "search_failed") .. table.concat(rerrs, "; "))
             return
         end
         if #results == 0 then
             koreader_adapter.show_message(
-                T(cfg, "no_city_prefix") .. query .. T(cfg, "no_city_suffix"))
+                T(self:lang(), "no_city_prefix") .. query .. T(self:lang(), "no_city_suffix"))
             return
         end
         self:showSearchResults(results)
@@ -275,7 +288,7 @@ function WeatherScreensaver:searchCity()
     local ok_dlg, InputDialog = pcall(require, "ui/widget/inputdialog")
     if not (ok_ui and UIManager and ok_dlg and InputDialog) then
         koreader_adapter.show_message(
-            T(cfg, "search_unavailable"))
+            T(self:lang(), "search_unavailable"))
         return
     end
     local dialog
