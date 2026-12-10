@@ -16,6 +16,22 @@ precipitation and wind gusts, plus a 3-day forecast strip
 5×7 bitmap font and simple geometric weather icons — no font files and
 no image libraries needed on the device.
 
+## Screenshots
+
+Sample sleep-screen image (test data — Warsaw, −3 °C, light snow):
+
+![Sample weather screensaver: Warsaw, −3 °C, light snow, 3-day forecast](docs/screenshots/sample-screensaver.png)
+
+Where to find the plugin in the KOReader menu — it is **not** in the
+top-level ≡ menu, it lives under Tools → More tools:
+
+![KOReader Tools menu, page 2: “Weather Screensaver” under “More tools”](docs/screenshots/menu-more-tools.png)
+
+![“Weather Screensaver” submenu: “Update weather screensaver now” and “Show current settings”](docs/screenshots/menu-submenu.png)
+
+The menu screenshots are from desktop KOReader v2026.07.1; on a
+Paperwhite 4 the menu paginates the same way.
+
 > **Status: v0.1, untested on a real device.** All pure logic is unit
 > tested (see [Tests](#tests)); the KOReader-only glue
 > (`main.lua`, `http_adapter.lua`, `koreader_adapter.lua`) has only been
@@ -38,7 +54,8 @@ no image libraries needed on the device.
    - Kindle: `/mnt/us/koreader/plugins/`
    - Desktop KOReader: `~/.config/koreader/plugins/`
 3. Restart KOReader.
-4. In KOReader: **≡ → Weather Screensaver → Update weather screensaver now**
+4. In KOReader: **≡ → Tools (wrench) → Page 2 → More tools →
+   Weather Screensaver → Update weather screensaver now**
    (Wi-Fi must be on — KOReader turns it on when needed; if the update
    fails, the plugin tells you and keeps the last good image).
 5. Point KOReader at the image: **Settings → Screen → Sleep screen →
