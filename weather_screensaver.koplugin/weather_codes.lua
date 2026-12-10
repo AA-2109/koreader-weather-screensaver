@@ -47,9 +47,22 @@ codes.MAP = {
 
 codes.UNKNOWN = { en = "Unknown", pl = "Nieznana pogoda", icon = "unknown" }
 
---- Describe a code in the requested language ("pl" or "en").
--- Unknown codes and non-numbers return the UNKNOWN entry.
+--- Describe a code in the requested language.
+-- Descriptions come from i18n (31 languages, English fallback);
+-- the en/pl entries in MAP below are kept as the reference and as
+-- a fallback if i18n is unavailable. Unknown codes and non-numbers
+-- return the UNKNOWN entry.
 function codes.describe(code, lang)
+    local ok, i18n = pcall(require, "i18n")
+    if ok and i18n then
+        local desc = i18n.code_description(code, lang)
+        if desc then return desc end
+        -- Unknown code: use the language's own "unknown" text if any.
+        local data = i18n.data(lang)
+        if data and data.codes and data.codes.unknown then
+            return data.codes.unknown
+        end
+    end
     local entry = codes.MAP[code] or codes.UNKNOWN
     if lang == "pl" then return entry.pl end
     return entry.en

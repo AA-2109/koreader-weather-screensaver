@@ -411,3 +411,34 @@ light snow), both fixed locally (not pushed):
 - **No errors or crashes:** only the known cosmetic PluginLoader
   warning; clean exit, no `crash.log`.
 - **Not yet pushed to GitHub.**
+
+## Localisation — 31 European languages, no Russian (2026-12-10, not yet pushed)
+
+- Artem asked to localise the plugin to all European languages except Russian.
+- New `i18n.lua` module + 4 group files (`i18n_west.lua`: de, fr, es, pt, it, nl, ga;
+  `i18n_north.lua`: da, sv, fi, nb, is, et, lv, lt; `i18n_central.lua`: cs, sk, hu, ro,
+  hr, sl, sq, bs, sr (Latin script); `i18n_east.lua`: el, bg, mk, uk, mt). English and
+  Polish are bundled in `i18n.lua` itself. Every language provides the same 39 UI
+  strings, 7 screensaver labels and 29 WMO weather descriptions + "unknown"; English
+  is the fallback for any missing string.
+- `config.lua` now accepts all 31 codes and rejects `ru`/`xx`. `weather_codes.describe`
+  and `render.lua` labels use `i18n`; `main.lua` no longer uses KOReader gettext `_()`
+  (plugin strings are not in KOReader's catalog) — all menu/dialog/message strings go
+  through `i18n.t(cfg.language, key)`.
+- New menu item **Language…** under Weather Screensaver lists all 31 languages with
+  a checkmark on the current one; picking one saves it via `G_reader_settings`.
+- Font: `font5x7.lua` gained `font.transliterate()` — Latin diacritics lose the accent
+  (é → E), Greek and Cyrillic are romanised (Θ → TH, Ж → ZH, Щ → SHCH), Polish glyphs
+  are kept. Without it, French/German/Greek/etc. screensaver text would render as "?".
+  UI strings in menus/dialogs stay in native script (KOReader's UI font renders them).
+- Caveats: translations were written by AI translators (4 parallel subagents), not
+  native speakers — Irish (ga) weather vocabulary in particular is best-effort and
+  should be reviewed by a native speaker. Serbian uses Latin script.
+- Tests: new `tests/test_i18n.lua` (completeness for all 31 languages, fallback,
+  config acceptance/rejection, transliteration, layout no-overflow for every language
+  × every WMO code). **83 passed, 0 failed** on KOReader LuaJIT; Python PNG check
+  passed. A German sample PNG was rendered and checked visually: "LEICHTER SCHNEEFALL",
+  "GEFUHLT -7°C", labels LUFTFEUCHTIGKEIT / LUFTDRUCK / BEWOLKUNG / NIEDERSCHLAG /
+  WINDBOEN — no "?" glyphs.
+- Not yet pushed to GitHub; not yet verified in the emulator menu (Language submenu)
+  or on a real Paperwhite.

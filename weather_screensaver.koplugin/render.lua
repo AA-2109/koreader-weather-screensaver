@@ -14,6 +14,7 @@ Canvas pixels are a flat 1-based table, row-major (pixels[y*w+x]).
 --]]--
 
 local font = require("font5x7")
+local i18n = require("i18n")
 local png = require("png")
 local weather = require("weather")
 local weather_codes = require("weather_codes")
@@ -203,7 +204,7 @@ function render.layout(w, cfg)
 
     local feels_y = cond_y + 4 * 7 + 22
     if w.apparent_temperature ~= nil then
-        local feels_label = lang == "pl" and "Odczuwalna" or "Feels like"
+        local feels_label = i18n.labels(lang).feels_like
         add("feels", feels_label .. " " ..
             weather.format_temperature(w.apparent_temperature, cfg.temperature_unit),
             3, feels_y, "center")
@@ -213,14 +214,7 @@ function render.layout(w, cfg)
     L[#L + 1] = { kind = "divider", y = divider_y, x1 = margin, x2 = W - margin }
 
     -- Detail rows: label left, value right.
-    local labels
-    if lang == "pl" then
-        labels = { humidity = "Wilgotność", wind = "Wiatr", pressure = "Ciśnienie",
-                   cloud = "Zachmurzenie", precip = "Opady", gusts = "Porywy wiatru" }
-    else
-        labels = { humidity = "Humidity", wind = "Wind", pressure = "Pressure",
-                   cloud = "Cloud cover", precip = "Precipitation", gusts = "Wind gusts" }
-    end
+    local labels = i18n.labels(lang)
     local rows = {}
     if w.humidity ~= nil then
         rows[#rows + 1] = { labels.humidity, tostring(math.floor(w.humidity + 0.5)) .. "%" }

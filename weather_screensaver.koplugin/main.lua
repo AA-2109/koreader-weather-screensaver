@@ -14,14 +14,20 @@ sorting_hint, UIManager + InfoMessage).
 --]]--
 
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
-local _ = require("gettext")
 
 local config = require("config")
 local generate = require("generate")
 local http_adapter = require("http_adapter")
 local koreader_adapter = require("koreader_adapter")
+local i18n = require("i18n")
 local locations = require("locations")
 local output = require("output")
+
+--- Translate a UI key in the language of `cfg` (or English when cfg
+-- is nil, e.g. on the bad-configuration branch where there is no cfg).
+local function T(cfg, key)
+    return i18n.t(cfg and cfg.language or "en", key)
+end
 
 local WeatherScreensaver = WidgetContainer:extend{
     name = "weather_screensaver",
@@ -50,7 +56,7 @@ function WeatherScreensaver:updateNow()
     local cfg, cfg_err = self:getConfig()
     if not cfg then
         koreader_adapter.show_message(
-            _("Weather Screensaver: bad configuration: ") .. cfg_err)
+            T(cfg, "bad_config") .. cfg_err)
         return
     end
     generate.decode_json = http_adapter.decode_json
@@ -60,12 +66,12 @@ function WeatherScreensaver:updateNow()
             output.write_png_atomic)
         if ok then
             koreader_adapter.show_message(
-                _("Weather screensaver updated: ") .. info.temperature
+                T(cfg, "updated") .. info.temperature
                 .. " — " .. info.condition .. "\n" .. info.path)
         else
             koreader_adapter.show_message(
-                _("Weather update failed: ") .. tostring(info)
-                .. _("\nLast good image was kept."))
+                T(cfg, "update_failed") .. tostring(info)
+                .. "\n" .. T(cfg, "last_good"))
         end
     end
     koreader_adapter.run_networked(do_update)
@@ -76,19 +82,38 @@ function WeatherScreensaver:setLocation(location)
     local cfg, errs = locations.apply(stored, location)
     if not cfg then
         koreader_adapter.show_message(
-            _("Weather Screensaver: bad location: ") .. table.concat(errs, "; "))
+            T(cfg, "bad_location") .. table.concat(errs, "; "))
         return false
     end
     local ok, save_err = koreader_adapter.save_settings(cfg)
     if not ok then
         koreader_adapter.show_message(
-            _("Weather Screensaver: could not save location: ") .. tostring(save_err))
+            T(cfg, "could_not_save") .. tostring(save_err))
         return false
     end
     koreader_adapter.show_message(
-        _("Location set to ") .. cfg.location_name
+        T(cfg, "location_set_to") .. cfg.location_name
         .. " (" .. cfg.latitude .. ", " .. cfg.longitude .. ")\n"
-        .. _("Tap “Update weather screensaver now” to fetch weather for it."))
+        .. T(cfg, "tap_update"))
+    return true
+end
+
+function WeatherScreensaver:setLanguage(code)
+    if not i18n.is_supported(code) then return false end
+    local stored = koreader_adapter.load_settings(config.DEFAULTS)
+    stored.language = code
+    local cfg, errs = config.from_user(stored)
+    if not cfg then
+        koreader_adapter.show_message(
+            T(stored, "bad_config") .. table.concat(errs, "; "))
+        return false
+    end
+    local ok, save_err = koreader_adapter.save_settings(cfg)
+    if not ok then
+        koreader_adapter.show_message(
+            T(cfg, "could_not_save") .. tostring(save_err))
+        return false
+    end
     return true
 end
 
@@ -99,56 +124,56 @@ function WeatherScreensaver:setCustomLocation()
     local ok_dlg, MultiInputDialog = pcall(require, "ui/widget/multiinputdialog")
     if not (UIManager and ok_dlg and MultiInputDialog) then
         koreader_adapter.show_message(
-            _("Weather Screensaver: custom location dialog is unavailable in this KOReader version."))
+            T(cfg, "custom_unavailable"))
         return
     end
     local cfg, cfg_err = self:getConfig()
     if not cfg then
         koreader_adapter.show_message(
-            _("Weather Screensaver: bad configuration: ") .. cfg_err)
+            T(cfg, "bad_config") .. cfg_err)
         return
     end
     local dialog
     dialog = MultiInputDialog:new{
-        title = _("Set location"),
+        title = T(cfg, "set_location_title"),
         fields = {
             {
                 text = cfg.location_name,
-                description = _("Location name (shown on the screensaver)"),
+                description = T(cfg, "location_name_desc"),
             },
             {
                 text = tostring(cfg.latitude),
                 input_type = "number",
-                description = _("Latitude, decimal degrees (−90 … 90)"),
+                description = T(cfg, "latitude_desc"),
             },
             {
                 text = tostring(cfg.longitude),
                 input_type = "number",
-                description = _("Longitude, decimal degrees (−180 … 180)"),
+                description = T(cfg, "longitude_desc"),
             },
             {
                 text = cfg.timezone,
-                description = _("Timezone, e.g. Europe/Warsaw"),
+                description = T(cfg, "timezone_desc"),
             },
         },
         buttons = {
             {
                 {
-                    text = _("Cancel"),
+                    text = T(cfg, "cancel"),
                     id = "close",
                     callback = function()
                         UIManager:close(dialog)
                     end,
                 },
                 {
-                    text = _("Save"),
+                    text = T(cfg, "save"),
                     callback = function()
                         local name, lat, lon, tz = unpack(dialog:getFields())
                         local loc, errs = locations.parse(name, lat, lon, tz)
                         if not loc then
                             UIManager:close(dialog)
                             koreader_adapter.show_message(
-                                _("Weather Screensaver: bad location: ")
+                                T(cfg, "bad_location")
                                 .. table.concat(errs, "; "))
                             return
                         end
@@ -168,7 +193,7 @@ function WeatherScreensaver:showSearchResults(results)
     local ok_dlg, ButtonDialog = pcall(require, "ui/widget/buttondialog")
     if not (ok_ui and UIManager and ok_dlg and ButtonDialog) then
         koreader_adapter.show_message(
-            _("Weather Screensaver: results dialog is unavailable in this KOReader version."))
+            T(cfg, "results_unavailable"))
         return
     end
     local dialog
@@ -187,7 +212,7 @@ function WeatherScreensaver:showSearchResults(results)
     end
     buttons[#buttons + 1] = {
         {
-            text = _("Cancel"),
+            text = T(cfg, "cancel"),
             id = "close",
             callback = function()
                 UIManager:close(dialog)
@@ -195,7 +220,7 @@ function WeatherScreensaver:showSearchResults(results)
         },
     }
     dialog = ButtonDialog:new{
-        title = _("Choose a city"),
+        title = T(cfg, "choose_city"),
         buttons = buttons,
     }
     UIManager:show(dialog)
@@ -205,7 +230,7 @@ function WeatherScreensaver:runCitySearch(query)
     local url = locations.search_url(query)
     if not url then
         koreader_adapter.show_message(
-            _("Weather Screensaver: type a city name to search for."))
+            T(cfg, "type_city"))
         return
     end
     local function do_search()
@@ -214,12 +239,12 @@ function WeatherScreensaver:runCitySearch(query)
             body, code, err, http_adapter.decode_json)
         if not results then
             koreader_adapter.show_message(
-                _("City search failed: ") .. table.concat(rerrs, "; "))
+                T(cfg, "search_failed") .. table.concat(rerrs, "; "))
             return
         end
         if #results == 0 then
             koreader_adapter.show_message(
-                _("No city found for “") .. query .. _("”. Try another spelling."))
+                T(cfg, "no_city_prefix") .. query .. T(cfg, "no_city_suffix"))
             return
         end
         self:showSearchResults(results)
@@ -232,24 +257,24 @@ function WeatherScreensaver:searchCity()
     local ok_dlg, InputDialog = pcall(require, "ui/widget/inputdialog")
     if not (ok_ui and UIManager and ok_dlg and InputDialog) then
         koreader_adapter.show_message(
-            _("Weather Screensaver: search dialog is unavailable in this KOReader version."))
+            T(cfg, "search_unavailable"))
         return
     end
     local dialog
     dialog = InputDialog:new{
-        title = _("Search city"),
-        input_hint = _("e.g. Gdynia"),
+        title = T(cfg, "search_city_title"),
+        input_hint = T(cfg, "search_hint"),
         buttons = {
             {
                 {
-                    text = _("Cancel"),
+                    text = T(cfg, "cancel"),
                     id = "close",
                     callback = function()
                         UIManager:close(dialog)
                     end,
                 },
                 {
-                    text = _("Search"),
+                    text = T(cfg, "search"),
                     callback = function()
                         local query = dialog:getInputText()
                         UIManager:close(dialog)
@@ -264,9 +289,12 @@ function WeatherScreensaver:searchCity()
 end
 
 function WeatherScreensaver:addToMainMenu(menu_items)
+    local menu_cfg = self:getConfig()
+    local lang = menu_cfg and menu_cfg.language or "en"
+    local function MT(key) return i18n.t(lang, key) end
     local location_items = {
         {
-            text = _("Search city…"),
+            text = MT("search_city"),
             callback = function()
                 self:searchCity()
             end,
@@ -289,45 +317,63 @@ function WeatherScreensaver:addToMainMenu(menu_items)
     end
     location_items[#location_items + 1] = { separator = true }
     location_items[#location_items + 1] = {
-        text = _("Custom location…"),
+        text = MT("custom_location"),
         callback = function()
             self:setCustomLocation()
         end,
     }
+    local language_items = {}
+    for _, l in ipairs(i18n.LANGUAGES) do
+        local entry = l -- capture per iteration
+        language_items[#language_items + 1] = {
+            text = entry.name .. " (" .. entry.code .. ")",
+            checked_func = function()
+                local cfg = self:getConfig()
+                return cfg ~= nil and cfg.language == entry.code
+            end,
+            callback = function()
+                self:setLanguage(entry.code)
+            end,
+        }
+    end
     menu_items.weather_screensaver = {
-        text = _("Weather Screensaver"),
+        text = MT("plugin_name"),
         sorting_hint = "tools",
         sub_item_table = {
             {
-                text = _("Update weather screensaver now"),
+                text = MT("update_now"),
                 callback = function() self:updateNow() end,
             },
             {
                 text_func = function()
                     local cfg = self:getConfig()
                     if cfg then
-                        return _("Set location: ") .. cfg.location_name
+                        return T(cfg, "set_location") .. cfg.location_name
                     end
-                    return _("Set location…")
+                    return MT("set_location_menu")
                 end,
                 sub_item_table = location_items,
             },
             {
-                text = _("Show current settings"),
+                text = MT("language_menu"),
+                sub_item_table = language_items,
+            },
+            {
+                text = MT("show_settings"),
                 callback = function()
                     local cfg, cfg_err = self:getConfig()
                     if not cfg then
                         koreader_adapter.show_message(
-                            _("Weather Screensaver: bad configuration: ") .. cfg_err)
+                            T(cfg, "bad_config") .. cfg_err)
                         return
                     end
                     koreader_adapter.show_message(
-                        _("Location: ") .. cfg.location_name
+                        T(cfg, "location_label") .. cfg.location_name
                         .. " (" .. cfg.latitude .. ", " .. cfg.longitude .. ")\n"
-                        .. _("Timezone: ") .. cfg.timezone .. "\n"
-                        .. _("Size: ") .. cfg.screen_width .. "x" .. cfg.screen_height .. "\n"
-                        .. _("Units: ") .. cfg.temperature_unit .. ", " .. cfg.wind_speed_unit .. "\n"
-                        .. _("Output: ") .. cfg.output_path)
+                        .. T(cfg, "timezone_label") .. cfg.timezone .. "\n"
+                        .. T(cfg, "size_label") .. cfg.screen_width .. "x" .. cfg.screen_height .. "\n"
+                        .. T(cfg, "units_label") .. cfg.temperature_unit .. ", " .. cfg.wind_speed_unit .. "\n"
+                        .. T(cfg, "output_label") .. cfg.output_path)
                 end,
             },
         },

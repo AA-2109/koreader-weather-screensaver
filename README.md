@@ -7,7 +7,7 @@ KOReader sleep-screen image.
 
 - **Location (default):** Warsaw, Poland — 52.23, 21.01, `Europe/Warsaw`
 - **Target device (default):** Kindle Paperwhite 4 — **1072 × 1448**, 300 ppi, 6-inch e-ink
-- **Units (default):** °C, km/h · **Language (default):** Polish (`pl`)
+- **Units (default):** °C, km/h · **Language (default):** Polish (`pl`) — 31 European languages, Russian excluded
 
 The image shows the current temperature (big), condition, feels-like
 temperature, humidity, wind (+ direction), pressure, cloud cover,
@@ -88,7 +88,7 @@ other settings can be edited in one of these ways:
       longitude = 21.01,
       timezone = "Europe/Warsaw",
       location_name = "Warszawa",
-      language = "pl",               -- "pl" or "en"
+      language = "pl",               -- one of 31 codes: bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt, lv, mk, mt, nb, nl, pl, pt, ro, sk, sl, sq, sr, sv, uk (no Russian)
       temperature_unit = "celsius",  -- "celsius" or "fahrenheit"
       wind_speed_unit = "kmh",       -- "kmh", "ms", "mph" or "kn"
       screen_width = 1072,           -- Paperwhite 4 default
@@ -171,13 +171,13 @@ tests/
 ## Tests
 
 ```sh
-lua5.4 tests/run_tests.lua        # 75 Lua tests, must all pass
+lua5.4 tests/run_tests.lua        # 83 Lua tests, must all pass
 python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 ```
 
 Coverage: Open-Meteo parsing (valid / missing fields / API error
 object), weather-code mapping (all 29 documented WMO codes, unknown
-fallback, en + pl), PNG encoder (signature, IHDR, grayscale, CRC32 /
+fallback, 31 languages), PNG encoder (signature, IHDR, grayscale, CRC32 /
 Adler-32 against known values, stored-block round-trip incl. >64 KiB,
 invalid arguments), layout (no text overflow at 1072×1448, with the
 longest Polish descriptions, and at 320×240), config defaults +

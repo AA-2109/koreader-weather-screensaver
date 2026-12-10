@@ -113,6 +113,108 @@ local function glyph_for(char)
     return GLYPHS["?"]
 end
 
+--- Transliteration for characters the 5x7 font has no glyph for.
+-- Latin diacritics lose the accent (é -> E), Greek and Cyrillic are
+-- romanised (Θ -> TH, Ж -> ZH, Щ -> SHCH). Characters that already
+-- have a glyph (ASCII, Polish letters, °) are left untouched, so
+-- Polish rendering is unchanged. Anything still unknown becomes "?".
+local TRANSLIT = {
+    -- Latin diacritics (upper + lower)
+    ["À"] = "A", ["Á"] = "A", ["Â"] = "A", ["Ã"] = "A", ["Ä"] = "A",
+    ["Å"] = "A", ["Ā"] = "A", ["Ă"] = "A", ["à"] = "A", ["á"] = "A",
+    ["â"] = "A", ["ã"] = "A", ["ä"] = "A", ["å"] = "A", ["ā"] = "A",
+    ["ă"] = "A", ["Ç"] = "C", ["Ć"] = "C", ["Č"] = "C", ["ç"] = "C",
+    ["ć"] = "C", ["č"] = "C", ["Ď"] = "D", ["Đ"] = "D", ["ď"] = "D",
+    ["đ"] = "D", ["È"] = "E", ["É"] = "E", ["Ê"] = "E", ["Ë"] = "E",
+    ["Ē"] = "E", ["Ĕ"] = "E", ["Ė"] = "E", ["Ę"] = "E", ["è"] = "E",
+    ["é"] = "E", ["ê"] = "E", ["ë"] = "E", ["ē"] = "E", ["ĕ"] = "E",
+    ["ė"] = "E", ["ę"] = "E", ["Ĝ"] = "G", ["Ğ"] = "G", ["Ġ"] = "G",
+    ["Ģ"] = "G", ["ĝ"] = "G", ["ğ"] = "G", ["ġ"] = "G", ["ģ"] = "G",
+    ["Ĥ"] = "H", ["Ħ"] = "H", ["ĥ"] = "H", ["ħ"] = "H",
+    ["Ì"] = "I", ["Í"] = "I", ["Î"] = "I", ["Ï"] = "I", ["Ĩ"] = "I",
+    ["Ī"] = "I", ["Ĭ"] = "I", ["Į"] = "I", ["İ"] = "I", ["ì"] = "I",
+    ["í"] = "I", ["î"] = "I", ["ï"] = "I", ["ĩ"] = "I", ["ī"] = "I",
+    ["ĭ"] = "I", ["į"] = "I", ["ı"] = "I", ["Ĳ"] = "IJ", ["ĳ"] = "IJ",
+    ["Ĵ"] = "J", ["ĵ"] = "J", ["Ķ"] = "K", ["ķ"] = "K",
+    ["Ĺ"] = "L", ["Ļ"] = "L", ["Ľ"] = "L", ["Ŀ"] = "L", ["ĺ"] = "L",
+    ["ļ"] = "L", ["ľ"] = "L", ["ŀ"] = "L", ["Ñ"] = "N", ["Ń"] = "N",
+    ["Ņ"] = "N", ["Ň"] = "N", ["ñ"] = "N", ["ń"] = "N", ["ņ"] = "N",
+    ["ň"] = "N", ["Ò"] = "O", ["Ó"] = "O", ["Ô"] = "O", ["Õ"] = "O",
+    ["Ö"] = "O", ["Ø"] = "O", ["Ō"] = "O", ["Ŏ"] = "O", ["Ő"] = "O",
+    ["ò"] = "O", ["ó"] = "O", ["ô"] = "O", ["õ"] = "O", ["ö"] = "O",
+    ["ø"] = "O", ["ō"] = "O", ["ŏ"] = "O", ["ő"] = "O",
+    ["Œ"] = "OE", ["œ"] = "OE", ["Ŕ"] = "R", ["Ŗ"] = "R", ["Ř"] = "R",
+    ["ŕ"] = "R", ["ŗ"] = "R", ["ř"] = "R", ["Ś"] = "S", ["Ŝ"] = "S",
+    ["Ş"] = "S", ["Š"] = "S", ["Ș"] = "S", ["ś"] = "S", ["ŝ"] = "S",
+    ["ş"] = "S", ["š"] = "S", ["ș"] = "S", ["Ţ"] = "T", ["Ť"] = "T",
+    ["Ŧ"] = "T", ["Ț"] = "T", ["ţ"] = "T", ["ť"] = "T", ["ŧ"] = "T",
+    ["ț"] = "T", ["Ù"] = "U", ["Ú"] = "U", ["Û"] = "U", ["Ü"] = "U",
+    ["Ũ"] = "U", ["Ū"] = "U", ["Ŭ"] = "U", ["Ů"] = "U", ["Ű"] = "U",
+    ["Ų"] = "U", ["ù"] = "U", ["ú"] = "U", ["û"] = "U", ["ü"] = "U",
+    ["ũ"] = "U", ["ū"] = "U", ["ŭ"] = "U", ["ů"] = "U", ["ű"] = "U",
+    ["ų"] = "U", ["Ŵ"] = "W", ["ŵ"] = "W", ["Ý"] = "Y", ["Ÿ"] = "Y",
+    ["ý"] = "Y", ["ÿ"] = "Y", ["Ź"] = "Z", ["Ż"] = "Z", ["Ž"] = "Z",
+    ["ź"] = "Z", ["ż"] = "Z", ["ž"] = "Z", ["Æ"] = "AE", ["æ"] = "AE",
+    ["ß"] = "SS", ["Þ"] = "TH", ["þ"] = "TH", ["Ð"] = "D", ["ð"] = "D",
+    -- Greek (upper + lower)
+    ["Α"] = "A", ["Β"] = "B", ["Γ"] = "G", ["Δ"] = "D", ["Ε"] = "E",
+    ["Ζ"] = "Z", ["Η"] = "I", ["Θ"] = "TH", ["Ι"] = "I", ["Κ"] = "K",
+    ["Λ"] = "L", ["Μ"] = "M", ["Ν"] = "N", ["Ξ"] = "X", ["Ο"] = "O",
+    ["Π"] = "P", ["Ρ"] = "R", ["Σ"] = "S", ["Τ"] = "T", ["Υ"] = "Y",
+    ["Φ"] = "F", ["Χ"] = "CH", ["Ψ"] = "PS", ["Ω"] = "O",
+    ["α"] = "A", ["β"] = "B", ["γ"] = "G", ["δ"] = "D", ["ε"] = "E",
+    ["ζ"] = "Z", ["η"] = "I", ["θ"] = "TH", ["ι"] = "I", ["κ"] = "K",
+    ["λ"] = "L", ["μ"] = "M", ["ν"] = "N", ["ξ"] = "X", ["ο"] = "O",
+    ["π"] = "P", ["ρ"] = "R", ["σ"] = "S", ["ς"] = "S", ["τ"] = "T",
+    ["υ"] = "Y", ["φ"] = "F", ["χ"] = "CH", ["ψ"] = "PS", ["ω"] = "O",
+    ["Ά"] = "A", ["Έ"] = "E", ["Ή"] = "I", ["Ί"] = "I", ["Ό"] = "O",
+    ["Ύ"] = "Y", ["Ώ"] = "O", ["ά"] = "A", ["έ"] = "E", ["ή"] = "I",
+    ["ί"] = "I", ["ό"] = "O", ["ύ"] = "Y", ["ώ"] = "O",
+    -- Cyrillic (upper + lower; incl. Ukrainian and Macedonian letters)
+    ["А"] = "A", ["Б"] = "B", ["В"] = "V", ["Г"] = "G", ["Д"] = "D",
+    ["Е"] = "E", ["Ё"] = "YO", ["Ж"] = "ZH", ["З"] = "Z", ["И"] = "I",
+    ["Й"] = "Y", ["К"] = "K", ["Л"] = "L", ["М"] = "M", ["Н"] = "N",
+    ["О"] = "O", ["П"] = "P", ["Р"] = "R", ["С"] = "S", ["Т"] = "T",
+    ["У"] = "U", ["Ф"] = "F", ["Х"] = "KH", ["Ц"] = "TS", ["Ч"] = "CH",
+    ["Ш"] = "SH", ["Щ"] = "SHCH", ["Ъ"] = "", ["Ы"] = "Y", ["Ь"] = "'",
+    ["Э"] = "E", ["Ю"] = "YU", ["Я"] = "YA",
+    ["а"] = "A", ["б"] = "B", ["в"] = "V", ["г"] = "G", ["д"] = "D",
+    ["е"] = "E", ["ё"] = "YO", ["ж"] = "ZH", ["з"] = "Z", ["и"] = "I",
+    ["й"] = "Y", ["к"] = "K", ["л"] = "L", ["м"] = "M", ["н"] = "N",
+    ["о"] = "O", ["п"] = "P", ["р"] = "R", ["с"] = "S", ["т"] = "T",
+    ["у"] = "U", ["ф"] = "F", ["х"] = "KH", ["ц"] = "TS", ["ч"] = "CH",
+    ["ш"] = "SH", ["щ"] = "SHCH", ["ъ"] = "", ["ы"] = "Y", ["ь"] = "'",
+    ["э"] = "E", ["ю"] = "YU", ["я"] = "YA",
+    ["Ї"] = "YI", ["ї"] = "YI", ["Є"] = "YE", ["є"] = "YE",
+    ["Ґ"] = "G", ["ґ"] = "G", ["І"] = "I", ["і"] = "I",
+    ["Ѓ"] = "GJ", ["ѓ"] = "GJ", ["Ѕ"] = "DZ", ["ѕ"] = "DZ",
+    ["Ќ"] = "KJ", ["ќ"] = "KJ", ["Џ"] = "DZH", ["џ"] = "DZH",
+}
+
+--- Transliterate text for the bitmap font: characters without a
+-- glyph are replaced by their Latin transliteration; everything else
+-- is left as-is.
+function font.transliterate(text)
+    local keep_lower = { ["ą"] = true, ["ć"] = true, ["ę"] = true,
+        ["ł"] = true, ["ń"] = true, ["ó"] = true, ["ś"] = true,
+        ["ź"] = true, ["ż"] = true }
+    local out = {}
+    for _, ch in ipairs(font.chars(text)) do
+        if GLYPHS[ch] or keep_lower[ch] then
+            out[#out + 1] = ch
+        elseif #ch == 1 and GLYPHS[string.upper(ch)] then
+            out[#out + 1] = ch -- ASCII lowercase, glyph_for uppercases it
+        elseif TRANSLIT[ch] then
+            out[#out + 1] = TRANSLIT[ch]
+        else
+            -- lowercase Polish letters and ASCII lowercase are handled
+            -- by glyph_for; keep the char so glyph_for can map it.
+            out[#out + 1] = ch
+        end
+    end
+    return table.concat(out)
+end
+
 --- Split a UTF-8 string into a list of single characters.
 function font.chars(text)
     local out = {}
@@ -136,7 +238,7 @@ font.SPACING = 1 -- px between characters at scale 1
 --- Width in pixels of `text` at the given integer scale.
 function font.text_width(text, scale)
     scale = scale or 1
-    local n = #font.chars(text)
+    local n = #font.chars(font.transliterate(text))
     if n == 0 then return 0 end
     return n * (font.CHAR_W * scale + font.SPACING * scale) - font.SPACING * scale
 end
@@ -147,7 +249,7 @@ function font.draw(canvas, text, x, y, scale, color)
     scale = scale or 1
     color = color or 0
     local cx = x
-    for _, ch in ipairs(font.chars(text)) do
+    for _, ch in ipairs(font.chars(font.transliterate(text))) do
         local glyph = glyph_for(ch)
         for row = 1, 7 do
             local line = glyph[row]

@@ -32,7 +32,14 @@ config.DEFAULTS = {
     update_on_start = false,
 }
 
-local VALID_LANGUAGES = { pl = true, en = true }
+-- 31 European languages, Russian excluded at the user's request.
+-- Must match i18n.LANGUAGES.
+local VALID_LANGUAGES = { bg = true, bs = true, cs = true, da = true,
+    de = true, el = true, en = true, es = true, et = true, fi = true,
+    fr = true, ga = true, hr = true, hu = true, is = true, it = true,
+    lt = true, lv = true, mk = true, mt = true, nb = true, nl = true,
+    pl = true, pt = true, ro = true, sk = true, sl = true, sq = true,
+    sr = true, sv = true, uk = true }
 local VALID_TEMP_UNITS = { celsius = true, fahrenheit = true }
 local VALID_WIND_UNITS = { kmh = true, ms = true, mph = true, kn = true }
 
@@ -83,7 +90,7 @@ function config.validate(cfg)
         cfg.language = string.lower(cfg.language)
     end
     if not VALID_LANGUAGES[cfg.language] then
-        err("language must be 'pl' or 'en'")
+        err("language must be one of: bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt, lv, mk, mt, nb, nl, pl, pt, ro, sk, sl, sq, sr, sv, uk")
     end
     if type(cfg.temperature_unit) == "string" then
         cfg.temperature_unit = string.lower(cfg.temperature_unit)

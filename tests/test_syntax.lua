@@ -8,6 +8,7 @@ local FILES = {
     "_meta.lua", "main.lua", "config.lua", "locations.lua", "weather.lua", "weather_codes.lua",
     "json_min.lua", "png.lua", "font5x7.lua", "render.lua", "output.lua",
     "generate.lua", "http_adapter.lua", "koreader_adapter.lua",
+    "i18n.lua", "i18n_west.lua", "i18n_north.lua", "i18n_central.lua", "i18n_east.lua",
 }
 
 run("syntax: all plugin files parse", function()
