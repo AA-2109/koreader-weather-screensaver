@@ -31,6 +31,7 @@ understand how it fits together. The user-facing guide is
 | [json-min](api/json-min.md) | Minimal pure-Lua JSON decoder (fallback) |
 | [http-adapter](api/http-adapter.md) | HTTP fetch + JSON decoding on the device |
 | [render](api/render.md) | Layouts (4 designs), icons, canvas → PNG |
+| [autoupdate](api/autoupdate.md) | Automatic-update time logic: daily schedule, resume trigger |
 | [font5x7](api/font5x7.md) | Built-in 5×7 bitmap font + transliteration |
 | [png](api/png.md) | Pure-Lua grayscale PNG encoder |
 | [output](api/output.md) | Atomic file write, parent-dir creation |

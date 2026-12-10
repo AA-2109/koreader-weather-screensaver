@@ -512,3 +512,66 @@ light snow), both fixed locally (not pushed):
   test_syntax.lua. Tests now 90 passed, 0 failed. docs/api/main.md updated for the
   fix (T signature + lang() + corrected caveat).
 - Not yet pushed to GitHub.
+
+## Automatic updates (2026-12-10, not yet pushed)
+
+- Artem asked for a toggle that updates weather automatically, only if the reader
+  is used or Wi-Fi is connected, with no endless retry loop, and — when Wi-Fi is
+  up but the reader is not used — once a day at a configurable time (e.g. 10:00).
+- Design, verified against KOReader source (not guessed):
+  * Resume/Suspend handlers follow plugins/autowarmth.koplugin (self.onResume /
+    self.onSuspend assigned in init, nilled when disabled).
+  * Daily timer via UIManager:scheduleIn / unschedule, following
+    plugins/autosuspend.koplugin; on suspend the timer is unscheduled, on resume
+    the schedule is rebuilt (the set time may have passed while asleep).
+  * Wi-Fi gate is NetworkMgr:isWifiOn() + isConnected() from require("ui/network/manager")
+    (the path autosuspend/newsdownloader/calibre use) — silent, never turns Wi-Fi
+    on or prompts. Found while doing this that koreader_adapter.run_networked used
+    the wrong require path "ui/networkmgr" and always fell back to a direct call;
+    fixed to "ui/network/manager".
+  * isOnline() does a DNS probe (canResolveHostnames), so the gate uses isConnected()
+    instead and lets the fetch itself fail gracefully.
+- New pure module autoupdate.lua: parse_time / format_time / seconds_until_next /
+  next_update_at / should_update (MIN_INTERVAL_S = 3600, DEFAULT_TIME = "10:00").
+  Triggers: (1) daily timer at auto_update_time — if Wi-Fi is off or the device is
+  asleep, that day is skipped, no retry, no catch-up; (2) on resume, if Wi-Fi is up
+  and last_auto_update is > 1 h old. Timer is rescheduled BEFORE the update attempt,
+  so a failure never loses tomorrow's update. maybeAutoUpdate is silent (no popups).
+- config: auto_update (default false), auto_update_time ("10:00", normalised to HH:MM),
+  last_auto_update (unix ts, default 0).
+- main.lua: setEventHandlers / scheduleAutoUpdate / unscheduleAutoUpdate /
+  _onAutoUpdateTimer / _onResume / _onSuspend / maybeAutoUpdate / performUpdate
+  (shared by manual + auto updates; updateNow refactored onto it) / setAutoUpdate /
+  setAutoUpdateTimeDialog (InputDialog, prefilled, validates HH:MM). Menu: Auto-update…
+  submenu (Automatic updates toggle + Update time…). Show current settings now shows
+  auto-update on/off, time, next update and last automatic update.
+- i18n: 14 new UI keys (auto_update_*), translated into all 31 languages by 4
+  translator subagents (west/north/central/east), each verified against LuaJIT;
+  UI_KEYS now 58. Irish best-effort as before.
+- Bug found by tests, fixed: config.validate read parse_time's second return as the
+  error — but on success the second return is the minute (0 is truthy in Lua), so
+  every config was rejected with error "0". Same two-value-return trap in the time
+  dialog (error message would have been nil). Both fixed to check the first return.
+- Also fixed the same T(cfg, ...) English-fallback bug class in showSearchResults /
+  searchCity dialog titles and buttons (cfg undefined there too); regression test
+  extended to cover choose_city / search_city_title / search_hint.
+- Tests: new tests/test_autoupdate.lua (10 tests) + syntax tests for the wiring;
+  101 passed, 0 failed; Python PNG check passed.
+- Emulator run 6 (2026-12-10, TEST-REPORT-v6.md): auto-update verified in the desktop
+  emulator, fresh ko-data6, 20 plugin files (autoupdate.lua added). All 7 steps passed:
+  loads cleanly (only the cosmetic PluginLoader warning); menu shows
+  "Aktualizacja automatyczna…" with unchecked "Aktualizacje automatyczne" and
+  "Godzina aktualizacji… 10:00"; toggle on + time set to 19:42 (2 min ahead) with
+  confirmation popup; settings show auto-update on, time 19:42, next update
+  2026-12-10 19:42, last update "—"; scheduled time passed with no Wi-Fi — no popup,
+  no weather.png written, next update moved to 2026-12-11 19:42 (silent skip, no loop);
+  bad time "25:00" shows an error and keeps 19:42; toggle off persists to disk
+  (auto_update = false, auto_update_time = "19:42", last_auto_update = 0).
+  Two cosmetic notes fixed after the run: the bad-time popup repeated the format
+  instruction twice (Polish key + raw English parse error) — now shows the key only;
+  the time hint was an invisible placeholder under the prefilled value — now also a
+  visible description above the field. Not testable in the emulator: a successful
+  scheduled update with Wi-Fi on, and the on-resume trigger (no suspend/resume on
+  desktop) — both need a real device. Harness note: click.py synthetic clicks are
+  ignored by KOReader/SDL, use xdotool; Ctrl+A does not select-all in InputDialog.
+- Not yet pushed.

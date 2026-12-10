@@ -15,10 +15,12 @@ Verified against KOReader source (master, Dec 2026):
     (`local Screen = Device.screen`, `Screen:getWidth()`).
   * `DataStorage:getDataDir()` — used by third-party plugins to locate
     the KOReader data directory.
-  * Network gating via `NetworkMgr` + `Trapper` — described by the
-    KoManga plugin docs (net.lua: Trapper + NetworkMgr); NOT verified
-    in KOReader source by us, so run_networked() falls back to calling
-    fn() directly when those modules are missing.
+  * Network gating: `NetworkMgr` is `require("ui/network/manager")`
+    (verified: plugins/autosuspend, newsdownloader, calibre all use
+    this path), `Trapper` is `require("ui/trapper")`. `is_online()`
+    uses NetworkMgr:isWifiOn() + isConnected() as a silent check.
+    run_networked() falls back to calling fn() directly when those
+    modules are missing.
 --]]--
 
 local adapter = {}
@@ -95,10 +97,24 @@ function adapter.resolve_output_path(output_path)
     return output_path
 end
 
+--- Silent Wi-Fi check for automatic updates: true only when Wi-Fi is
+-- already on and connected. Never turns Wi-Fi on, never prompts — a
+-- scheduled update that finds no Wi-Fi is simply skipped.
+-- (Verified against KOReader source: NetworkMgr lives at
+-- "ui/network/manager", isWifiOn/isConnected are its methods.)
+function adapter.is_online()
+    local NetworkMgr = try_require("ui/network/manager")
+    if not NetworkMgr then return false end
+    local ok, connected = pcall(function()
+        return NetworkMgr:isWifiOn() and NetworkMgr:isConnected()
+    end)
+    return ok and connected or false
+end
+
 --- Run fn() with Wi-Fi gating when NetworkMgr/Trapper exist.
 function adapter.run_networked(fn)
     local Trapper = try_require("ui/trapper")
-    local NetworkMgr = try_require("ui/networkmgr")
+    local NetworkMgr = try_require("ui/network/manager")
     if Trapper and NetworkMgr then
         -- Exact NetworkMgr/Trapper call shape is UNVERIFIED; wrap in pcall
         -- and fall back to a direct call on any error.

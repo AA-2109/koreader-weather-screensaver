@@ -17,6 +17,8 @@ Defaults (confirmed by the user, 2026-12-08):
 
 local config = {}
 
+local autoupdate = require("autoupdate")
+
 config.DEFAULTS = {
     latitude = 52.23,
     longitude = 21.01,
@@ -31,6 +33,9 @@ config.DEFAULTS = {
     show_daily = true,
     update_on_start = false,
     design = "classic",
+    auto_update = false,
+    auto_update_time = autoupdate.DEFAULT_TIME,
+    last_auto_update = 0,
 }
 
 -- 31 European languages, Russian excluded at the user's request.
@@ -133,6 +138,25 @@ function config.validate(cfg)
     end
     if not VALID_DESIGNS[cfg.design] then
         err("design must be 'classic', 'minimal', 'forecast' or 'compact'")
+    end
+    if type(cfg.auto_update) ~= "boolean" then
+        err("auto_update must be a boolean")
+    end
+    if type(cfg.auto_update_time) ~= "string" then
+        err("auto_update_time must be HH:MM, e.g. 10:00")
+    else
+        -- parse_time returns hour, minute on success, nil + error on
+        -- failure (the error message is the second return then).
+        local hour, minute = autoupdate.parse_time(cfg.auto_update_time)
+        if not hour then
+            err(minute)
+        else
+            -- Normalise "9:5" to "09:05" so the stored value is canonical.
+            cfg.auto_update_time = autoupdate.format_time(hour, minute)
+        end
+    end
+    if not is_number(cfg.last_auto_update) or cfg.last_auto_update < 0 then
+        err("last_auto_update must be a unix timestamp >= 0")
     end
 
     if #errors > 0 then return nil, errors end

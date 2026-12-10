@@ -335,6 +335,110 @@ Opens the **Search city** dialog (`InputDialog`, hint e.g.
 plugin:searchCity()
 ```
 
+### `WeatherScreensaver:setEventHandlers()`
+
+```lua
+function WeatherScreensaver:setEventHandlers()
+```
+
+(Un)registers the Resume/Suspend handlers and the daily timer,
+following the AutoWarmth precedent. Called from `init()` and from
+`setAutoUpdate()`. When auto-update is on, `self.onResume` /
+`self.onSuspend` are set and the timer is scheduled; when it is off,
+both are set to `nil` and the timer is unscheduled.
+
+### `WeatherScreensaver:scheduleAutoUpdate()`
+
+```lua
+function WeatherScreensaver:scheduleAutoUpdate() --> boolean
+```
+
+Schedule the next daily update at `cfg.auto_update_time` via
+`UIManager:scheduleIn`. Returns `false` when auto-update is off,
+the time is invalid, or `UIManager` is unavailable. Any previously
+scheduled timer is unscheduled first, so there is never more than
+one daily timer.
+
+### `WeatherScreensaver:unscheduleAutoUpdate()`
+
+```lua
+function WeatherScreensaver:unscheduleAutoUpdate()
+```
+
+Cancel the daily timer, if any (`UIManager:unschedule`). Safe to
+call when nothing is scheduled or when `UIManager` is unavailable.
+
+### `WeatherScreensaver:_onAutoUpdateTimer()`
+
+```lua
+function WeatherScreensaver:_onAutoUpdateTimer()
+```
+
+Timer callback: reschedules the next daily update **first** (so a
+failure here never loses tomorrow's update), then calls
+`maybeAutoUpdate()`.
+
+### `WeatherScreensaver:_onResume()` / `_onSuspend()`
+
+```lua
+function WeatherScreensaver:_onResume()
+function WeatherScreensaver:_onSuspend()
+```
+
+KOReader Resume/Suspend handlers (assigned to `self.onResume` /
+`self.onSuspend` by `setEventHandlers()`). On resume the schedule is
+rebuilt (the set time may have passed while suspended) and
+`maybeAutoUpdate()` runs once. On suspend the timer is unscheduled —
+timers do not fire while the device sleeps.
+
+### `WeatherScreensaver:maybeAutoUpdate()`
+
+```lua
+function WeatherScreensaver:maybeAutoUpdate() --> boolean
+```
+
+One automatic update attempt. Silent: no popups, no Wi-Fi prompts,
+no retries. Returns `true` only when the image was actually updated.
+Skips (returns `false`) when auto-update is off, Wi-Fi is not
+connected (`koreader_adapter.is_online()`), or the last automatic
+update is younger than `autoupdate.MIN_INTERVAL_S` (1 hour). On
+success it records `last_auto_update = os.time()` in the saved
+settings.
+
+### `WeatherScreensaver:performUpdate(cfg)`
+
+```lua
+function WeatherScreensaver:performUpdate(cfg) --> ok, info
+```
+
+Run one update and return its result, shared by manual
+(`updateNow`, inside the Wi-Fi gating) and automatic
+(`maybeAutoUpdate`, after the silent online check) updates. The
+caller decides about gating and messages.
+
+### `WeatherScreensaver:setAutoUpdate(enabled)`
+
+```lua
+function WeatherScreensaver:setAutoUpdate(enabled) --> boolean
+```
+
+Turn automatic updates on or off: saves `auto_update` in the
+settings, then calls `setEventHandlers()` to (un)register the
+handlers and timer. Returns `false` when the config is invalid or
+cannot be saved.
+
+### `WeatherScreensaver:setAutoUpdateTimeDialog()`
+
+```lua
+function WeatherScreensaver:setAutoUpdateTimeDialog()
+```
+
+`InputDialog` to set the daily update time, prefilled with the
+current time and hinted `"Time in HH:MM, e.g. 10:00"`. An invalid
+time shows an error popup and keeps the old time; a valid time is
+saved (normalised to `HH:MM`), the timer is rescheduled, and a
+confirmation popup shows the new time.
+
 ### `WeatherScreensaver:addToMainMenu(menu_items)`
 
 ```lua

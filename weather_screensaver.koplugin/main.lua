@@ -15,6 +15,7 @@ sorting_hint, UIManager + InfoMessage).
 
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 
+local autoupdate = require("autoupdate")
 local config = require("config")
 local generate = require("generate")
 local http_adapter = require("http_adapter")
@@ -43,6 +44,95 @@ local WeatherScreensaver = WidgetContainer:extend{
 
 function WeatherScreensaver:init()
     self.ui.menu:registerToMainMenu(self)
+    self:setEventHandlers()
+end
+
+--- (Un)register Resume/Suspend handlers and the daily timer, following
+-- the AutoWarmth precedent: handlers are only active while
+-- auto-update is enabled, and the timer is unscheduled on suspend
+-- (timers do not fire while the device sleeps).
+function WeatherScreensaver:setEventHandlers()
+    local cfg = self:getConfig()
+    if cfg and cfg.auto_update then
+        self.onResume = self._onResume
+        self.onSuspend = self._onSuspend
+        self:scheduleAutoUpdate()
+    else
+        self.onResume = nil
+        self.onSuspend = nil
+        self:unscheduleAutoUpdate()
+    end
+end
+
+function WeatherScreensaver:unscheduleAutoUpdate()
+    local ok_ui, UIManager = pcall(require, "ui/uimanager")
+    if ok_ui and UIManager then
+        UIManager:unschedule(self._onAutoUpdateTimer)
+    end
+end
+
+--- Schedule the next daily update at cfg.auto_update_time.
+-- Returns false when auto-update is off or UIManager is unavailable.
+function WeatherScreensaver:scheduleAutoUpdate()
+    local ok_ui, UIManager = pcall(require, "ui/uimanager")
+    if not (ok_ui and UIManager) then return false end
+    local cfg = self:getConfig()
+    if not cfg or not cfg.auto_update then return false end
+    local hour, minute = autoupdate.parse_time(cfg.auto_update_time)
+    if not hour then return false end
+    self:unscheduleAutoUpdate()
+    local delay = autoupdate.seconds_until_next(hour, minute)
+    UIManager:scheduleIn(delay, self._onAutoUpdateTimer, self)
+    return true
+end
+
+--- Timer callback: reschedule first (so a failure here never loses
+-- tomorrow's update), then attempt one update.
+function WeatherScreensaver:_onAutoUpdateTimer()
+    self:scheduleAutoUpdate()
+    self:maybeAutoUpdate()
+end
+
+--- Reader woke up and is being used again: the scheduled time may
+-- have passed while suspended, so rebuild the schedule and update
+-- once if Wi-Fi is up and the last automatic update is old enough.
+function WeatherScreensaver:_onResume()
+    self:scheduleAutoUpdate()
+    self:maybeAutoUpdate()
+end
+
+function WeatherScreensaver:_onSuspend()
+    self:unscheduleAutoUpdate()
+end
+
+--- One automatic update attempt. Silent: no popups, no Wi-Fi prompts,
+-- no retries. Returns true only when the image was actually updated.
+-- Skips when auto-update is off, Wi-Fi is not connected, or the last
+-- automatic update is younger than autoupdate.MIN_INTERVAL_S.
+function WeatherScreensaver:maybeAutoUpdate()
+    local cfg = self:getConfig()
+    if not cfg or not cfg.auto_update then return false end
+    if not koreader_adapter.is_online() then return false end
+    if not autoupdate.should_update(cfg.last_auto_update) then
+        return false
+    end
+    local ok = self:performUpdate(cfg)
+    if ok then
+        local stored = koreader_adapter.load_settings(config.DEFAULTS)
+        stored.last_auto_update = os.time()
+        local saved = config.from_user(stored)
+        if saved then koreader_adapter.save_settings(saved) end
+    end
+    return ok
+end
+
+--- Run one update and return ok, info (shared by manual and automatic
+-- updates; the caller decides about Wi-Fi gating and messages).
+function WeatherScreensaver:performUpdate(cfg)
+    generate.decode_json = http_adapter.decode_json
+    return generate.update(cfg,
+        function(url) return http_adapter.fetch(url) end,
+        output.write_png_atomic)
 end
 
 function WeatherScreensaver:getConfig()
@@ -74,9 +164,7 @@ function WeatherScreensaver:updateNow()
     end
     generate.decode_json = http_adapter.decode_json
     local function do_update()
-        local ok, info = generate.update(cfg,
-            function(url) return http_adapter.fetch(url) end,
-            output.write_png_atomic)
+        local ok, info = self:performUpdate(cfg)
         if ok then
             koreader_adapter.show_message(
                 T(cfg, "updated") .. info.temperature
@@ -88,6 +176,103 @@ function WeatherScreensaver:updateNow()
         end
     end
     koreader_adapter.run_networked(do_update)
+end
+
+--- Turn automatic updates on or off (saves the setting and
+-- (un)registers the Resume/Suspend handlers and daily timer).
+function WeatherScreensaver:setAutoUpdate(enabled)
+    local stored = koreader_adapter.load_settings(config.DEFAULTS)
+    stored.auto_update = enabled and true or false
+    local cfg, errs = config.from_user(stored)
+    if not cfg then
+        koreader_adapter.show_message(
+            T(stored, "bad_config") .. table.concat(errs, "; "))
+        return false
+    end
+    local ok, save_err = koreader_adapter.save_settings(cfg)
+    if not ok then
+        koreader_adapter.show_message(
+            T(cfg, "could_not_save") .. tostring(save_err))
+        return false
+    end
+    self:setEventHandlers()
+    return true
+end
+
+--- Dialog to set the daily automatic-update time ("HH:MM").
+function WeatherScreensaver:setAutoUpdateTimeDialog()
+    local ok_ui, UIManager = pcall(require, "ui/uimanager")
+    local ok_dlg, InputDialog = pcall(require, "ui/widget/inputdialog")
+    if not (ok_ui and UIManager and ok_dlg and InputDialog) then
+        koreader_adapter.show_message(
+            T(self:lang(), "auto_update_time_unavailable"))
+        return
+    end
+    local cfg = self:getConfig()
+    local current_time = cfg and cfg.auto_update_time
+        or autoupdate.DEFAULT_TIME
+    local dialog
+    dialog = InputDialog:new{
+        title = T(self:lang(), "auto_update_time_title"),
+        input = current_time,
+        description = T(self:lang(), "auto_update_time_hint"),
+        input_hint = T(self:lang(), "auto_update_time_hint"),
+        buttons = {
+            {
+                {
+                    text = T(self:lang(), "cancel"),
+                    id = "close",
+                    callback = function()
+                        UIManager:close(dialog)
+                    end,
+                },
+                {
+                    text = T(self:lang(), "save"),
+                    callback = function()
+                        local text = dialog:getInputText()
+                        UIManager:close(dialog)
+                        -- parse_time returns hour, minute on success,
+                        -- nil + error message on failure.
+                        local hour = autoupdate.parse_time(text)
+                        if not hour then
+                            -- auto_update_time_bad already contains the
+                            -- full instruction; appending the raw
+                            -- parse_time error would repeat it.
+                            koreader_adapter.show_message(
+                                T(self:lang(), "auto_update_time_bad"))
+                            return
+                        end
+                        local stored =
+                            koreader_adapter.load_settings(config.DEFAULTS)
+                        stored.auto_update_time =
+                            autoupdate.format_time(hour, minute)
+                        local new_cfg, errs = config.from_user(stored)
+                        if not new_cfg then
+                            koreader_adapter.show_message(
+                                T(self:lang(), "bad_config")
+                                .. table.concat(errs, "; "))
+                            return
+                        end
+                        local ok, save_err =
+                            koreader_adapter.save_settings(new_cfg)
+                        if not ok then
+                            koreader_adapter.show_message(
+                                T(self:lang(), "could_not_save")
+                                .. tostring(save_err))
+                            return
+                        end
+                        self:scheduleAutoUpdate()
+                        koreader_adapter.show_message(
+                            string.format(
+                                T(self:lang(), "auto_update_time_set"),
+                                new_cfg.auto_update_time))
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
 end
 
 function WeatherScreensaver:setLocation(location)
@@ -243,7 +428,7 @@ function WeatherScreensaver:showSearchResults(results)
     end
     buttons[#buttons + 1] = {
         {
-            text = T(cfg, "cancel"),
+            text = T(self:lang(), "cancel"),
             id = "close",
             callback = function()
                 UIManager:close(dialog)
@@ -251,7 +436,7 @@ function WeatherScreensaver:showSearchResults(results)
         },
     }
     dialog = ButtonDialog:new{
-        title = T(cfg, "choose_city"),
+        title = T(self:lang(), "choose_city"),
         buttons = buttons,
     }
     UIManager:show(dialog)
@@ -293,19 +478,19 @@ function WeatherScreensaver:searchCity()
     end
     local dialog
     dialog = InputDialog:new{
-        title = T(cfg, "search_city_title"),
-        input_hint = T(cfg, "search_hint"),
+        title = T(self:lang(), "search_city_title"),
+        input_hint = T(self:lang(), "search_hint"),
         buttons = {
             {
                 {
-                    text = T(cfg, "cancel"),
+                    text = T(self:lang(), "cancel"),
                     id = "close",
                     callback = function()
                         UIManager:close(dialog)
                     end,
                 },
                 {
-                    text = T(cfg, "search"),
+                    text = T(self:lang(), "search"),
                     callback = function()
                         local query = dialog:getInputText()
                         UIManager:close(dialog)
@@ -381,6 +566,30 @@ function WeatherScreensaver:addToMainMenu(menu_items)
             end,
         }
     end
+    local auto_update_items = {
+        {
+            text = MT("auto_update_toggle"),
+            checked_func = function()
+                local cfg = self:getConfig()
+                return cfg ~= nil and cfg.auto_update
+            end,
+            callback = function()
+                local cfg = self:getConfig()
+                self:setAutoUpdate(cfg == nil or not cfg.auto_update)
+            end,
+        },
+        {
+            text_func = function()
+                local cfg = self:getConfig()
+                local time = cfg and cfg.auto_update_time
+                    or autoupdate.DEFAULT_TIME
+                return MT("auto_update_time") .. " " .. time
+            end,
+            callback = function()
+                self:setAutoUpdateTimeDialog()
+            end,
+        },
+    }
     menu_items.weather_screensaver = {
         text = MT("plugin_name"),
         sorting_hint = "tools",
@@ -408,6 +617,10 @@ function WeatherScreensaver:addToMainMenu(menu_items)
                 sub_item_table = design_items,
             },
             {
+                text = MT("auto_update_menu"),
+                sub_item_table = auto_update_items,
+            },
+            {
                 text = MT("show_settings"),
                 callback = function()
                     local cfg, cfg_err = self:getConfig()
@@ -416,6 +629,13 @@ function WeatherScreensaver:addToMainMenu(menu_items)
                             T(cfg, "bad_config") .. cfg_err)
                         return
                     end
+                    local next_ts = autoupdate.next_update_at(
+                        cfg.auto_update_time)
+                    local next_txt = next_ts
+                        and os.date("%Y-%m-%d %H:%M", next_ts) or "—"
+                    local last_txt = cfg.last_auto_update > 0
+                        and os.date("%Y-%m-%d %H:%M", cfg.last_auto_update)
+                        or "—"
                     koreader_adapter.show_message(
                         T(cfg, "location_label") .. cfg.location_name
                         .. " (" .. cfg.latitude .. ", " .. cfg.longitude .. ")\n"
@@ -423,6 +643,13 @@ function WeatherScreensaver:addToMainMenu(menu_items)
                         .. T(cfg, "size_label") .. cfg.screen_width .. "x" .. cfg.screen_height .. "\n"
                         .. T(cfg, "units_label") .. cfg.temperature_unit .. ", " .. cfg.wind_speed_unit .. "\n"
                         .. T(cfg, "design_label") .. i18n.t(cfg.language, "design_" .. cfg.design) .. "\n"
+                        .. T(cfg, "auto_update_label")
+                        .. (cfg.auto_update and T(cfg, "auto_update_on")
+                            or T(cfg, "auto_update_off")) .. "\n"
+                        .. T(cfg, "auto_update_time_label")
+                        .. cfg.auto_update_time .. "\n"
+                        .. T(cfg, "next_update_label") .. next_txt .. "\n"
+                        .. T(cfg, "last_update_label") .. last_txt .. "\n"
                         .. T(cfg, "output_label") .. cfg.output_path)
                 end,
             },

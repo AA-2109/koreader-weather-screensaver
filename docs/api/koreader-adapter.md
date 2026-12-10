@@ -221,6 +221,20 @@ print(adapter.resolve_output_path("weather.png"))
 -- on a Kindle: "/mnt/us/koreader/screensaver/weather.png"
 ```
 
+### `adapter.is_online()`
+
+```lua
+function adapter.is_online() --> boolean
+```
+
+Silent Wi-Fi check for automatic updates: `true` only when Wi-Fi is
+already on and connected. Never turns Wi-Fi on, never prompts — a
+scheduled update that finds no Wi-Fi is simply skipped. Requires
+`NetworkMgr` from `"ui/network/manager"` (the path every KOReader
+plugin uses); returns `false` when the module is missing or the
+check errors. On platforms without a Wi-Fi toggle, `isWifiOn()` is
+`true` by definition, so this degrades to the connection check.
+
 ### `adapter.run_networked(fn)`
 
 ```lua

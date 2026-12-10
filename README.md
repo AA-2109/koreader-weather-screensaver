@@ -53,6 +53,35 @@ Four screensaver layouts, switchable from the menu
 The design is saved with the other settings; changing it takes effect on the next Update.
 Design names are translated into all 31 supported languages.
 
+## Automatic updates
+
+The plugin can update the weather by itself — off by default. Turn it
+on from the menu: ≡ → Tools → Weather Screensaver →
+**Auto-update… → Automatic updates**. The daily time is set in the
+same submenu (**Update time…**, default 10:00, local device time).
+
+It updates in exactly two situations, and never in a loop:
+
+1. **Once a day at the set time** — but only if the reader is awake
+   and Wi-Fi is connected at that moment. If Wi-Fi is off, or the
+   reader is asleep at 10:00, that day's update is simply skipped:
+   no retry, no queue, no catch-up. The next attempt is tomorrow at
+   the set time.
+2. **When you wake the reader up** — if Wi-Fi is connected and the
+   last automatic update is more than an hour old, it updates once
+   so you get fresh weather when you start reading.
+
+A failed automatic update never shows a popup and never touches the
+last good image — it just waits for the next trigger. Automatic
+updates never turn Wi-Fi on or ask you anything; they only run when
+Wi-Fi is already connected. **Show current settings** shows whether
+auto-update is on, the set time, the next scheduled update and the
+last automatic update.
+
+Note: while the reader sleeps, no code runs — so if it is asleep at
+10:00, the update happens on the next wake-up (if Wi-Fi is up) or the
+next day, not at 10:00 sharp.
+
 ## Language
 
 The plugin speaks 31 European languages — every menu, dialog, popup
@@ -115,8 +144,12 @@ These are all set from the KOReader menu, no file editing needed —
 - **Language…** — 31 languages, see [Language](#language).
 - **Design…** — Classic / Minimal / Forecast / Compact, see
   [Designs](#designs).
+- **Auto-update…** — turn **Automatic updates** on or off, and set
+  the **Update time…** (default 10:00, local device time). See
+  [Automatic updates](#automatic-updates).
 - **Show current settings** — shows the current location, timezone,
-  size, units, design and output path.
+  size, units, design, auto-update state and time, next and last
+  automatic update, and output path.
 
 Settings are stored in KOReader (`G_reader_settings`, key
 `weather_screensaver`). Other settings can be edited in one of these
@@ -139,6 +172,8 @@ ways:
       output_path = "weather.png",   -- relative: <data dir>/screensaver/
                                       -- absolute paths are used as-is
       show_daily = true,
+      auto_update = false,           -- automatic updates on/off
+      auto_update_time = "10:00",    -- daily update time, HH:MM, local time
   }
   ```
 - Or change the defaults in `config.lua` before copying the plugin over.
@@ -208,6 +243,7 @@ weather_screensaver.koplugin/
 ├── render.lua           # 4 designs: layout + icons + canvas → PNG (pure Lua)
 ├── output.lua           # atomic file write (pure Lua)
 ├── generate.lua         # update orchestration, injectable I/O (pure Lua)
+├── autoupdate.lua       # automatic-update time logic (pure Lua)
 ├── http_adapter.lua     # KOReader-only HTTP/JSON (UNVERIFIED on device)
 └── koreader_adapter.lua # KOReader-only UI/settings/screen (UNVERIFIED)
 tests/
@@ -221,7 +257,7 @@ tests/
 ## Tests
 
 ```sh
-lua5.4 tests/run_tests.lua        # 89 Lua tests, must all pass
+lua5.4 tests/run_tests.lua        # 101 Lua tests, must all pass
 python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 ```
 
@@ -237,7 +273,9 @@ label and weather description; English fallback; font transliteration
 of diacritics, Greek and Cyrillic), config defaults + validation,
 atomic output (write / overwrite / failed write preserves
 the last good image), and the update flow (network failure, HTTP 500,
-malformed JSON and missing fields all write nothing). No network calls
+malformed JSON and missing fields all write nothing), and automatic
+updates (time parsing, next-occurrence calculation, minimum interval,
+config validation, menu wiring). No network calls
 in tests — the fetcher is always mocked.
 
 CI (`.github/workflows/test.yml`) runs both commands on every push/PR.
@@ -251,7 +289,8 @@ CI (`.github/workflows/test.yml`) runs both commands on every push/PR.
   reuse the uppercase glyphs.
 - PNGs use DEFLATE *stored* (uncompressed) blocks, so files are large
   (~1.5 MB at 1072×1448). Valid PNG, but not size-optimised.
-- No automatic refresh yet (manual menu action only).
+- Automatic updates run only while the reader is awake; if it is asleep
+  at the set time, the update waits for the next wake-up or the next day.
 - Translations were written by AI, not native speakers — Irish in
   particular is best-effort and worth a native review.
 - KOReader glue (`main.lua`, `http_adapter.lua`,
