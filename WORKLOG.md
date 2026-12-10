@@ -513,7 +513,7 @@ light snow), both fixed locally (not pushed):
   fix (T signature + lang() + corrected caveat).
 - Not yet pushed to GitHub.
 
-## Automatic updates (2026-12-10, not yet pushed)
+## Automatic updates (2026-12-10, pushed in c0887fd5)
 
 - Artem asked for a toggle that updates weather automatically, only if the reader
   is used or Wi-Fi is connected, with no endless retry loop, and — when Wi-Fi is
@@ -574,4 +574,8 @@ light snow), both fixed locally (not pushed):
   scheduled update with Wi-Fi on, and the on-resume trigger (no suspend/resume on
   desktop) — both need a real device. Harness note: click.py synthetic clicks are
   ignored by KOReader/SDL, use xdotool; Ctrl+A does not select-all in InputDialog.
-- Not yet pushed.
+- PUSHED 2026-12-10 in commit c0887fd570d4b0ca58d3c34e819115cb8b520473
+  ("Add automatic updates: daily timer + on-resume, Wi-Fi only, silent (101
+  passed)", 61 files, verified head). Tests re-verified before push: 101
+  passed, 0 failed, Python PNG check passed. Remote head before push was
+  5996301, matching the sync record — no remote divergence.

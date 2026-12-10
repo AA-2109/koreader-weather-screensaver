@@ -210,11 +210,12 @@ Open-Meteo API  ──►  http_adapter (socket.http/ssl.https + ltn12)
                output.lua   — atomic write: weather.png.tmp → rename
 ```
 
-- **When it regenerates:** only when you tap **Update weather
-  screensaver now** in the menu (v0.1). There is deliberately no
-  automatic refresh on sleep yet — the suspend hook is unverified, see
-  WORKLOG.md. Re-run the menu action whenever you want fresh weather
-  (e.g. once a day, with Wi-Fi on).
+- **When it regenerates:** when you tap **Update weather
+  screensaver now** in the menu, or automatically if automatic updates are
+  on — once a day at the set time (only while the reader is awake and Wi-Fi
+  is connected) or on wake-up, if the last automatic update is more than an
+  hour old. See [Automatic updates](#automatic-updates). The resume/suspend
+  hook itself is still unverified on a real device, see WORKLOG.md.
 - **On failure:** network error, HTTP ≠ 200, malformed JSON or missing
   fields → the update is aborted *before* writing, so the previous
   `weather.png` stays in place and remains a valid screensaver.
