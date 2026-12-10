@@ -3,7 +3,7 @@
 Pure-Lua renderer that turns a parsed weather table and a validated
 config into a grayscale PNG screensaver image. It has no KOReader
 dependencies: it builds a pixel canvas with `render.new_canvas`,
-computes a text layout with `render.layout` (one of four designs),
+computes a text layout with `render.layout` (one of three designs),
 draws the layout with the built-in 5×7 bitmap font (`font5x7.lua`)
 and simple geometric weather icons, and encodes the result with
 `png.lua`. The top-level entry point is `render.render(w, cfg)`,
@@ -189,7 +189,7 @@ layout = render.layout(w, cfg)
 ```
 
 Computes the layout for a weather table `w` and a config `cfg`,
-dispatching to one of the four designs by `cfg.design`
+dispatching to one of the three designs by `cfg.design`
 (`"classic"` when `cfg.design` is missing or unrecognised —
 an unknown design name falls back to classic, it is not an error).
 
@@ -270,7 +270,7 @@ by `render.unit(cfg)`). Icon elements are drawn with
 elements with `font.draw` at their fitted scale, all in
 `render.BLACK`.
 
-## The four designs (internal layout functions)
+## The three designs (internal layout functions)
 
 `render.layout` dispatches on `cfg.design`. The three layouts are
 local functions, not exported — use them through `render.layout`

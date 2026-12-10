@@ -467,7 +467,7 @@ means Tools page 2, right after the “More tools” row), not under
 | Update weather screensaver now | `updateNow()` |
 | Set location: \<name\> (dynamic `text_func`) | Submenu: **Search city…**, separator, the 10 presets from `locations.list()` (each with a checkmark on the current coordinates), separator, **Custom location…** |
 | Language… | Submenu with all 31 languages from `i18n.LANGUAGES` (`"Name (code)"`, checkmark on the current one) → `setLanguage(code)` |
-| Design… | Submenu with the 4 designs from `config.DESIGNS` (translated names), checkmark on the current one → `setDesign(design)` |
+| Design… | Submenu with the 3 designs from `config.DESIGNS` (translated names), checkmark on the current one → `setDesign(design)` |
 | Show current settings | Popup with location, timezone, size, units, design (translated name) and output path |
 
 The menu language is read once at build time from `getConfig()`

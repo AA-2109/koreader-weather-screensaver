@@ -284,7 +284,7 @@ light snow), both fixed locally (not pushed):
   apt install), so the run used KOReader's bundled LuaJIT.
 - **Emulator verification:** in progress (run 3, fresh ko-data3) —
   preset pick, custom dialog, and persistence to be confirmed there.
-- **Not yet pushed to GitHub.** Caveat: a `settings.lua` file next to
+- **Pushed in 41470ce.** Caveat: a `settings.lua` file next to
   the plugin is applied on top of saved menu settings on every load,
   so it overrides a menu-picked location (noted in README).
 
@@ -323,7 +323,7 @@ light snow), both fixed locally (not pushed):
   TLS, so the live search on the emulator is expected to fail with
   the same "Broken pipe" as Update; the real-device test is Artem
   searching on the Paperwhite.
-- **Not yet pushed to GitHub.**
+- **Pushed in 41470ce.**
 
 ## Menu placement: directly in Tools, not More tools (2026-12-10)
 
@@ -376,7 +376,7 @@ light snow), both fixed locally (not pushed):
 - **Scope:** this run tested presets + custom only; the city-search
   feature was added mid-run and not re-copied, and the run used the
   old `more_tools` placement.
-- **Not yet pushed to GitHub.**
+- **Pushed in 41470ce.**
 
 ## Emulator run 4 — Tools placement + city search (2026-12-10)
 
@@ -410,9 +410,9 @@ light snow), both fixed locally (not pushed):
   afterwards still showed Warszawa (52.23, 21.01), Europe/Warsaw.
 - **No errors or crashes:** only the known cosmetic PluginLoader
   warning; clean exit, no `crash.log`.
-- **Not yet pushed to GitHub.**
+- **Pushed in 41470ce.**
 
-## Localisation — 31 European languages, no Russian (2026-12-10, not yet pushed)
+## Localisation — 31 European languages, no Russian (2026-12-10, pushed in d7471a0)
 
 - Artem asked to localise the plugin to all European languages except Russian.
 - New `i18n.lua` module + 4 group files (`i18n_west.lua`: de, fr, es, pt, it, nl, ga;
@@ -440,10 +440,10 @@ light snow), both fixed locally (not pushed):
   passed. A German sample PNG was rendered and checked visually: "LEICHTER SCHNEEFALL",
   "GEFUHLT -7°C", labels LUFTFEUCHTIGKEIT / LUFTDRUCK / BEWOLKUNG / NIEDERSCHLAG /
   WINDBOEN — no "?" glyphs.
-- Not yet pushed to GitHub; not yet verified in the emulator menu (Language submenu)
+- Pushed in d7471a0; not yet verified in the emulator menu (Language submenu)
   or on a real Paperwhite.
 
-## Screensaver designs (2026-12-10, not yet pushed)
+## Screensaver designs (2026-12-10, pushed in 7a52fc6)
 
 - Artem asked for a way to choose a screensaver design.
 - Four designs, `config.design` (default `classic`): classic (the existing dashboard,
@@ -471,10 +471,10 @@ light snow), both fixed locally (not pushed):
   Picking Minimalny moved the checkmark and "Show current settings" showed
   "Wygląd: Minimalny". Picking Prognoza then persisted to disk:
   ko-data5/settings.reader.lua contains ["design"] = "forecast" after a clean
-  exit. No live Update attempted (known VM proxy TLS block). Not yet pushed
+  exit. No live Update attempted (known VM proxy TLS block). Pushed in 7a52fc6
   to GitHub.
 
-## README rewrite (2026-12-10, not yet pushed)
+## README rewrite (2026-12-10, pushed in d27514a)
 
 - Artem asked for a full README update to reflect all new features.
 - README.md rewritten: header bullets now list language (31, no Russian) and design
@@ -488,7 +488,7 @@ light snow), both fixed locally (not pushed):
   (transliteration, AI-written translations, emulator vs real-device verification).
   Artem's user-attachments sample image link was kept as-is. Tests still 89/0.
 
-## Developer documentation (2026-12-10, not yet pushed)
+## Developer documentation (2026-12-10, pushed in 5996301)
 
 - Artem asked for full documentation for every file and method, in docs/, with
   examples for other developers.
@@ -511,7 +511,7 @@ light snow), both fixed locally (not pushed):
   the 6 affected calls use T(self:lang(), ...). Regression test added in
   test_syntax.lua. Tests now 90 passed, 0 failed. docs/api/main.md updated for the
   fix (T signature + lang() + corrected caveat).
-- Not yet pushed to GitHub.
+- Pushed in 5996301.
 
 ## Automatic updates (2026-12-10, pushed in c0887fd5)
 
@@ -580,7 +580,7 @@ light snow), both fixed locally (not pushed):
   passed, 0 failed, Python PNG check passed. Remote head before push was
   5996301, matching the sync record — no remote divergence.
 
-## Universal screen size (2026-12-10, not yet pushed)
+## Universal screen size (2026-12-10, pushed in 9787999)
 
 - Artem asked to make the screensaver universal across devices (Kobo,
   Kindle, any model) and whether KOReader has an API for the screen
@@ -668,9 +668,9 @@ light snow), both fixed locally (not pushed):
   tests 111), docs/api/config.md (0/auto, resolve_screen_size),
   koreader-adapter.md (screen_size, legacy migration),
   render.md (render.unit, device-size matrix), main.md (getConfig).
-- Not yet pushed.
+- Pushed in 9787999.
 
-## Forecast and compact redesign (2026-12-10, not yet pushed)
+## Forecast and compact redesign (2026-12-10, pushed in 9787999)
 
 - Artem said the 3rd (forecast) and 4th (compact) designs look bad.
   Both packed all content into the top half and left the bottom ~40%
@@ -708,9 +708,9 @@ light snow), both fixed locally (not pushed):
   size only, per his request.
 - Docs updated: docs/api/render.md (layout_forecast, layout_compact);
   README test count 111 -> 112.
-- Not yet pushed.
+- Pushed in 9787999.
 
-## Forecast grid + compact deleted (2026-12-10, not yet pushed)
+## Forecast grid + compact deleted (2026-12-10, pushed in 9787999)
 
 - Artem still did not like the 3rd design and told me to delete the
   4th entirely: forecast becomes a 5-day icon grid — one big "today"
@@ -756,9 +756,9 @@ light snow), both fixed locally (not pushed):
   600x800 and 1404x1872) and checked visually: the grid is clean,
   temps separated, sun ray clear of the date. Old compact PNGs
   removed from ~/workspace/your_files/screensaver-examples/.
-- Not yet pushed.
+- Pushed in 9787999.
 
-## Weather icons redrawn (2026-12-10, not yet pushed)
+## Weather icons redrawn (2026-12-10, pushed in 9787999)
 
 - Artem asked how the icons are rendered (pure-Lua vector shapes,
   no image files: WMO code -> 9 keys in weather_codes.lua ->
@@ -786,9 +786,9 @@ light snow), both fixed locally (not pushed):
   partly has rays. All screensaver samples re-rendered with the new
   icons.
 - Docs updated: docs/api/render.md (draw_icon).
-- Not yet pushed.
+- Pushed in 9787999.
 
-## Smaller sun (2026-12-10, not yet pushed)
+## Smaller sun (2026-12-10, pushed in 9787999)
 
 - Artem: "Słońce może być trochę mniejsze". The sun disc went from
   radius size/4 (half the icon box wide) to size/5 (40% of the box).
@@ -801,9 +801,9 @@ light snow), both fixed locally (not pushed):
 - Tests: **117 passed, 0 failed** (was 116). Python PNG check
   passed. Sunny minimal + classic samples rendered to check the hero
   sun visually; catalog and all samples re-rendered.
-- Not yet pushed.
+- Pushed in 9787999.
 
-## Short sun rays (2026-12-10, not yet pushed)
+## Short sun rays (2026-12-10, pushed in 9787999)
 
 - Artem: "Promienie też zmniejsz tak samo jak symbol pomiędzy 25 a C"
   — shorten the rays too, like the small ° ring next to the digits.
@@ -817,9 +817,9 @@ light snow), both fixed locally (not pushed):
 - Tests: **118 passed, 0 failed** (was 117). Python PNG check
   passed. Catalog, sunny samples and all standard samples
   re-rendered and checked visually.
-- Not yet pushed.
+- Pushed in 9787999.
 
-## Smaller degree sign (2026-12-10, not yet pushed)
+## Smaller degree sign (2026-12-10, pushed in 9787999)
 
 - Artem: "Symbol stopni Celsius jest za duży". The ° glyph in
   font5x7.lua was a 5x4 ring (10 dark pixels) — as wide as a digit
@@ -838,9 +838,9 @@ light snow), both fixed locally (not pushed):
 - Docs updated: docs/api/font5x7.md.
 - Sunny minimal/classic samples re-rendered and checked visually:
   the ° in "25°C" is now a small ring with a visible hole.
-- Not yet pushed.
+- Pushed in 9787999.
 
-## Sun rays slightly longer (2026-12-10, not yet pushed)
+## Sun rays slightly longer (2026-12-10, pushed in 9787999)
 
 - Artem: "Trochę zwiększ promienie". Ray length went from size/10
   to size/8 (at hero size 365 px: 36 -> 45 px) — a small bump, the
@@ -849,4 +849,25 @@ light snow), both fixed locally (not pushed):
   (r + gap + size/8 = 75 at size 200).
 - Tests: **118 passed, 0 failed** (no count change). Sunny samples
   and catalog re-rendered and checked visually.
+- Pushed in 9787999.
+
+## Documentation cleanup — 3 designs, no compact (2026-12-10, not yet pushed)
+
+- Artem asked to update the docs and README. After the 9787999
+  push, seven stale references were left: README listed Compact in
+  the Design menu and "4 designs" in the file tree; docs/api/main.md
+  said "the 4 designs"; docs/api/render.md said "one of four
+  designs" in two places and had a "The four designs" heading;
+  docs/README.md said "Layouts (4 designs)". All fixed to 3
+  designs / Classic / Minimal / Forecast. WORKLOG.md history was
+  left untouched (it is a log).
+- Verified the rest is already current: the README Designs section
+  already describes the 5-day grid, docs/api/render.md already
+  describes the grid + the new icons (drizzle vs rain, scaling),
+  docs/api/weather.md already says forecast_days=5, the Tests
+  section already says 118, docs/api/font5x7.md already describes
+  the 3x3 ° ring, and docs/architecture.md already says "one of
+  three".
+- Tests re-run after the edit: **118 passed, 0 failed** (docs-only
+  change, no code touched).
 - Not yet pushed.

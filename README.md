@@ -145,7 +145,7 @@ These are all set from the KOReader menu, no file editing needed —
   next **Update weather screensaver now**. Invalid coordinates are
   rejected with a message and the previous location is kept.
 - **Language…** — 31 languages, see [Language](#language).
-- **Design…** — Classic / Minimal / Forecast / Compact, see
+- **Design…** — Classic / Minimal / Forecast, see
   [Designs](#designs).
 - **Auto-update…** — turn **Automatic updates** on or off, and set
   the **Update time…** (default 10:00, local device time). See
@@ -245,7 +245,7 @@ weather_screensaver.koplugin/
 ├── json_min.lua         # minimal pure-Lua JSON decoder (fallback)
 ├── png.lua             # pure-Lua grayscale PNG encoder (pure Lua)
 ├── font5x7.lua          # built-in 5×7 bitmap font + transliteration (pure Lua)
-├── render.lua           # 4 designs: layout + icons + canvas → PNG (pure Lua)
+├── render.lua           # 3 designs: layout + icons + canvas → PNG (pure Lua)
 ├── output.lua           # atomic file write (pure Lua)
 ├── generate.lua         # update orchestration, injectable I/O (pure Lua)
 ├── autoupdate.lua       # automatic-update time logic (pure Lua)
