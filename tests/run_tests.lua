@@ -58,7 +58,7 @@ if arg and #arg > 0 then
     files = arg
 else
     local list = { "test_json", "test_weather_codes", "test_weather",
-                   "test_png", "test_config", "test_render",
+                   "test_png", "test_config", "test_locations", "test_render",
                    "test_output", "test_generate", "test_http_adapter",
                    "test_syntax" }
     for _, name in ipairs(list) do files[#files + 1] = script_dir .. "/" .. name .. ".lua" end

@@ -86,9 +86,11 @@ run("png: 4x3 pattern round-trips exactly", function()
 end)
 
 run("png: CRC32 matches the spec implementation", function()
-    -- Known CRC-32 of "123456789" is 0xCBF43926.
-    assert_eq(png.crc32("123456789"), 0xCBF43926)
-    assert_eq(png.crc32(""), 0)
+    -- Known CRC-32 of "123456789" is 0xCBF43926. Compare as unsigned:
+    -- on LuaJIT bit ops return signed 32-bit ints, so the raw value is
+    -- negative there, while the encoded bytes (u32be) are identical.
+    assert_eq(png.crc32("123456789") % 4294967296, 0xCBF43926)
+    assert_eq(png.crc32("") % 4294967296, 0)
 end)
 
 run("png: Adler-32 matches known values", function()

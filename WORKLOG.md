@@ -245,4 +245,169 @@ light snow), both fixed locally (not pushed):
    confirm the image shows, is correctly oriented, and readable.
 4. Decide on the `onSuspend` hook (verify event name in KOReader
    source first) and/or an "update on start" option.
-5. Settings UI (currently `settings.lua` file only).
+5. Settings UI for non-location settings (location now has a menu UI,
+   see “Location configuration from the menu (2026-12-10)” below).
+
+## Location configuration from the menu (2026-12-10)
+
+- **Request:** configure the location from the KOReader menu (previously
+  only `settings.lua` / `config.lua` editing).
+- **What was added:** new pure-Lua module `locations.lua` — 10 preset
+  cities (Warszawa, Wrocław, Kraków, Gdańsk, Poznań, Łódź, Berlin,
+  London, Paris, New York) with coordinates + timezone, plus
+  `parse()` for a custom location typed in a dialog (reuses
+  `config.validate`, so the menu can never save an invalid location)
+  and `apply()` which changes only the four location keys.
+  `main.lua` gained a “Set location: <name>” submenu under Weather
+  Screensaver: preset entries with a checkmark on the current one,
+  and “Custom location…” opening a `MultiInputDialog` (name, latitude,
+  longitude, timezone; lat/lon use the number keyboard). The choice is
+  saved to `G_reader_settings` (`weather_screensaver` key); “Show
+  current settings” now also shows the timezone. Pattern verified
+  against KOReader source: `MultiInputDialog` (exporter plugin) and
+  `checked_func` menu items (autowarmth plugin).
+- **Bug found by a test, fixed:** `locations.parse` initially relied
+  on `config.merge` for a non-numeric latitude — merging `nil` over
+  the defaults silently kept the default, so `parse("X", "fifty", …)`
+  validated. `parse` now rejects non-numeric lat/lon explicitly
+  before merging.
+- **Tests:** new `tests/test_locations.lua`, 8 tests (presets valid,
+  Wrocław values, copy semantics, valid custom parse, out-of-range
+  and non-numeric rejection, apply preserves other settings, apply
+  rejects invalid). Also fixed the CRC32 test to compare unsigned
+  (`% 4294967296`): on LuaJIT bit ops return signed 32-bit ints, so
+  the raw value was negative there while the encoded PNG bytes were
+  identical — the suite now passes on LuaJIT too, not just lua5.4.
+  `luajit tests/run_tests.lua` — **69 passed, 0 failed** (61 before
+  + 8 new); Python PNG check passed. lua5.4 was unavailable in this
+  session (gone after a VM replacement; user previously declined an
+  apt install), so the run used KOReader's bundled LuaJIT.
+- **Emulator verification:** in progress (run 3, fresh ko-data3) —
+  preset pick, custom dialog, and persistence to be confirmed there.
+- **Not yet pushed to GitHub.** Caveat: a `settings.lua` file next to
+  the plugin is applied on top of saved menu settings on every load,
+  so it overrides a menu-picked location (noted in README).
+
+## City search (2026-12-10)
+
+- **Request:** search for a city instead of only picking from a list.
+- **What was added:** `locations.lua` gained Open-Meteo Geocoding
+  search support (same provider as the weather fetch, no API key):
+  `search_url(name)` builds
+  `https://geocoding-api.open-meteo.com/v1/search?name=…&count=6`,
+  with percent-encoding for spaces and Polish letters, and
+  `parse_search_results(data)` turns the response into locations
+  with a `display` string ("City, Region, Country"). `apply()` was
+  tightened to copy only the four location keys, so `display` and
+  other search fields never leak into the saved config.
+  `main.lua` gained a “Search city…” item at the top of the Set
+  location submenu: an `InputDialog` for the city name, then the
+  search runs under the same Wi-Fi gating as Update
+  (`run_networked`), and matches are shown in a `ButtonDialog`
+  (“Choose a city”) — tapping one saves it via `setLocation`.
+  No matches and network/parse failures are reported in a popup and
+  keep the previous location.
+- **Verified live first:** the Geocoding API was checked with curl —
+  "Wrocław" returns Wroclaw 51.10286, 17.03006, Europe/Warsaw,
+  Poland / Lower Silesia (plus Wrocławki, Wrocławice), and a nonsense
+  query returns no `results` key.
+- **Tests:** 4 new tests in `test_locations.lua` (search URL
+  encoding/count, result parsing with display names, no-matches and
+  malformed responses, `apply` ignoring extra fields).
+  `luajit tests/run_tests.lua` — **73 passed, 0 failed** (69 before
+  + 4 new); Python PNG check passed.
+- **Emulator verification:** not yet run for the search flow — the
+  preset/custom emulator run was still in progress when search was
+  added, and a second run must wait for the same Xvfb/KOReader
+  setup to be free. Note: the emulator's VM proxy blocks KOReader
+  TLS, so the live search on the emulator is expected to fail with
+  the same "Broken pipe" as Update; the real-device test is Artem
+  searching on the Paperwhite.
+- **Not yet pushed to GitHub.**
+
+## Menu placement: directly in Tools, not More tools (2026-12-10)
+
+- **Request:** make the plugin appear higher in the menu in Tools,
+  not in More tools.
+- **What changed:** `sorting_hint` in `main.lua` from `"more_tools"`
+  to `"tools"`. Verified against KOReader source
+  (`frontend/ui/menusorter.lua`, `reader_menu_order.lua`): a
+  `sorting_hint` names the menu section the entry is appended to —
+  `"more_tools"` is the nested submenu at the bottom of the Tools
+  tab, `"tools"` is the Tools tab's own list. KOReader appends
+  hinted entries at the end of that list, so there is no way to pin
+  it to the very top of Tools via `sorting_hint`; it now sits
+  directly in Tools (after the "More tools ▸" row), one level up
+  from before, instead of nested inside More tools.
+- **Tests:** new test in `test_syntax.lua` asserting
+  `sorting_hint = "tools"` and no `"more_tools"` hint; `locations.lua`
+  was also added to the syntax-test file list (it had been missed).
+  `luajit tests/run_tests.lua` — **74 passed, 0 failed** (73 before
+  + 1 new); Python PNG check passed.
+- **README:** Install/Configuration paths updated to
+  ≡ → Tools → Weather Screensaver; the Tools-tab screenshot showing
+  the old More-tools placement was removed from the Screenshots
+  section (submenu screenshot kept).
+- **Emulator verification:** run 4 in progress (fresh ko-data4) —
+  Tools-tab placement and the city-search flow to be confirmed there.
+  Run 3 (below) used the old placement, so its preset/custom
+  results stand but the new placement was not verified there.
+
+## Emulator run 3 — location config (2026-12-10)
+
+- Setup: KOReader v2026.07.1 desktop, Xvfb, fresh ko-data3, plugin
+  copied and `diff -r` identical at copy time (14 files). Report:
+  `emulator-test/TEST-REPORT-v3.md`.
+- **Preset pick persists — YES.** All 10 presets listed; picking
+  Wrocław showed "Location set to Wrocław (51.11, 17.04)" and
+  "Show current settings" showed Wrocław (51.11, 17.04),
+  Europe/Warsaw; checkmark moved and submenu label updated to
+  "Set location: Wrocław ▸".
+- **Custom dialog saves — YES.** MultiInputDialog pre-filled with
+  the current location; saving Kraków (50.06, 19.94, Europe/Warsaw)
+  showed the confirmation and settings reflected it.
+- **Persistence to disk — YES.** After a clean exit,
+  `ko-data3/settings.reader.lua` contains `weather_screensaver`
+  with latitude 50.06, location_name "Kraków", longitude 19.94,
+  timezone "Europe/Warsaw" (settings only flush on clean exit).
+- **Update unchanged:** with Kraków set, Update failed with the
+  known VM proxy "Broken pipe", no `weather.png` written — not a
+  location-feature failure.
+- **Scope:** this run tested presets + custom only; the city-search
+  feature was added mid-run and not re-copied, and the run used the
+  old `more_tools` placement.
+- **Not yet pushed to GitHub.**
+
+## Emulator run 4 — Tools placement + city search (2026-12-10)
+
+- Setup: KOReader v2026.07.1 desktop, Xvfb, fresh ko-data4, plugin
+  copied and `diff -r` identical (14 files). Report:
+  `emulator-test/TEST-REPORT-v4.md`.
+- **Tools-tab placement — CONFIRMED.** New path is ≡ → Tools →
+  Page 2 of 2 → "Weather Screensaver ▸", directly in the Tools
+  list immediately after the "More tools ▸" row, not under More
+  tools. It is on page 2, not page 1, because `sorting_hint =
+  "tools"` appends the entry at the end of the Tools section and
+  the list paginates — as expected from the KOReader source.
+- **Search dialog — opens and accepts input.** "Search city" title,
+  "e.g. Gdynia" hint, Cancel/Search buttons; "Gdynia" typed in
+  correctly.
+- **Real bug found — misleading search error (FIXED).** Tapping
+  Search in the emulator showed "City search failed: search
+  response was not a JSON object". The cause was the known VM-proxy
+  TLS block, but the popup blamed the JSON: `http_adapter.fetch()`
+  returns a non-nil (empty) body even on a non-200 response, and
+  `runCitySearch` decoded before checking `code`/`err`, while
+  `generate.update` checks the transport result first. Fix: new
+  pure function `locations.handle_search_response(body, code, err,
+  decode_fn)` that checks `not body` and `code ~= 200` before
+  decoding, used by `runCitySearch`; regression test added (fetch
+  failure now reports "network error: Broken pipe", HTTP 500
+  reports "Open-Meteo returned HTTP 500"). The search flow
+  end-to-end (picking a result) still needs a real Kindle; the
+  Geocoding API itself was verified live via curl.
+- **Failed search leaves the location unchanged — YES.** Settings
+  afterwards still showed Warszawa (52.23, 21.01), Europe/Warsaw.
+- **No errors or crashes:** only the known cosmetic PluginLoader
+  warning; clean exit, no `crash.log`.
+- **Not yet pushed to GitHub.**

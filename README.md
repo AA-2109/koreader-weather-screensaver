@@ -23,14 +23,14 @@ Sample sleep-screen image (test data — Warsaw, −3 °C, light snow):
 ![Sample weather screensaver: Warsaw, −3 °C, light snow, 3-day forecast](docs/screenshots/sample-screensaver.png)
 
 Where to find the plugin in the KOReader menu — it is **not** in the
-top-level ≡ menu, it lives under Tools → More tools:
-
-![KOReader Tools menu, page 2: “Weather Screensaver” under “More tools”](docs/screenshots/menu-more-tools.png)
+top-level ≡ menu, it lives directly in the Tools tab:
 
 ![“Weather Screensaver” submenu: “Update weather screensaver now” and “Show current settings”](docs/screenshots/menu-submenu.png)
 
-The menu screenshots are from desktop KOReader v2026.07.1; on a
-Paperwhite 4 the menu paginates the same way.
+The submenu screenshot is from desktop KOReader v2026.07.1; on a
+Paperwhite 4 the menu paginates the same way. (The Tools-tab
+screenshot showing the old “More tools” placement was removed — the
+entry no longer lives there.)
 
 > **Status: v0.1, untested on a real device.** All pure logic is unit
 > tested (see [Tests](#tests)); the KOReader-only glue
@@ -54,7 +54,7 @@ Paperwhite 4 the menu paginates the same way.
    - Kindle: `/mnt/us/koreader/plugins/`
    - Desktop KOReader: `~/.config/koreader/plugins/`
 3. Restart KOReader.
-4. In KOReader: **≡ → Tools (wrench) → Page 2 → More tools →
+4. In KOReader: **≡ → Tools (wrench) →
    Weather Screensaver → Update weather screensaver now**
    (Wi-Fi must be on — KOReader turns it on when needed; if the update
    fails, the plugin tells you and keeps the last good image).
@@ -66,9 +66,21 @@ Paperwhite 4 the menu paginates the same way.
 
 ## Configuration
 
+Location can be changed from the KOReader menu, no file editing
+needed: **≡ → Tools → Weather Screensaver →
+Set location** — choose **Search city…**, type a city name, and pick
+one of the matches (searched through the Open-Meteo Geocoding API,
+no API key — e.g. typing “Gdynia” finds Gdynia, Poland with its
+coordinates and timezone). Or pick a preset city (Warszawa, Wrocław,
+Kraków, Gdańsk, Poznań, Łódź, Berlin, London, Paris, New York) or
+choose **Custom location…** and type a name, latitude, longitude and
+timezone. The choice is saved in KOReader settings and used by the
+next **Update weather screensaver now**. Invalid coordinates are
+rejected with a message and the previous location is kept.
+
 Settings are stored in KOReader (`G_reader_settings`, key
-`weather_screensaver`). There is no settings UI yet in v0.1 — edit them
-in one of these ways:
+`weather_screensaver`). The location is set from the menu (see above);
+other settings can be edited in one of these ways:
 
 - **Advanced:** create `weather_screensaver.koplugin/settings.lua`
   next to the plugin returning a Lua table, e.g.:
@@ -89,6 +101,11 @@ in one of these ways:
   }
   ```
 - Or change the defaults in `config.lua` before copying the plugin over.
+
+Note: an advanced `settings.lua` file next to the plugin (see below)
+is applied on top of the saved menu settings on every load, so it
+overrides a location picked in the menu. Remove it if you want the
+menu choice to stick.
 
 Validation: latitude −90…90, longitude −180…180, screen 100…4000 px,
 `output_path` must end in `.png`. Invalid values are reported in a
@@ -133,6 +150,7 @@ Open-Meteo API  ──►  http_adapter (socket.http/ssl.https + ltn12)
 weather_screensaver.koplugin/
 ├── _meta.lua            # plugin metadata (name/fullname/description)
 ├── main.lua             # KOReader entry point (menu only — thin glue)
+├── locations.lua       # preset cities + custom-location parsing (pure Lua)
 ├── config.lua           # defaults + validation (pure Lua)
 ├── weather.lua          # Open-Meteo URL + response parsing (pure Lua)
 ├── weather_codes.lua    # WMO code → description/icon, en + pl (pure Lua)
@@ -155,7 +173,7 @@ tests/
 ## Tests
 
 ```sh
-lua5.4 tests/run_tests.lua        # 61 Lua tests, must all pass
+lua5.4 tests/run_tests.lua        # 75 Lua tests, must all pass
 python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 ```
 
@@ -179,8 +197,9 @@ CI (`.github/workflows/test.yml`) runs both commands on every push/PR.
   Lowercase letters reuse the uppercase glyphs.
 - PNGs use DEFLATE *stored* (uncompressed) blocks, so files are large
   (~1.5 MB at 1072×1448). Valid PNG, but not size-optimised.
-- No automatic refresh yet (manual menu action only); no settings UI
-  yet (edit `settings.lua`).
+- No automatic refresh yet (manual menu action only); the menu
+  configures the location, other settings still need `settings.lua`
+  (see [Configuration](#configuration)).
 - KOReader glue (`main.lua`, `http_adapter.lua`,
   `koreader_adapter.lua`) is **unverified on a real device** — see
   WORKLOG.md for exactly what was verified against KOReader source and
