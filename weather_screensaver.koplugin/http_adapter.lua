@@ -63,6 +63,11 @@ function http_adapter.fetch(url, timeout_seconds)
     http.TIMEOUT = timeout_seconds
 
     local chunks = {}
+    -- NOTE: do NOT pass a redirect field in this request table.
+    -- LuaSec ssl.https rejects it ("redirect not supported") and the
+    -- request then fails before any network traffic. Plain socket.http
+    -- follows redirects by default, and Open-Meteo returns 200 with
+    -- no redirects, so no redirect handling is needed here.
     local ok_req, _, code = pcall(client.request, {
         url = url,
         method = "GET",
@@ -71,7 +76,6 @@ function http_adapter.fetch(url, timeout_seconds)
             ["Accept"] = "application/json",
         },
         sink = ltn12.sink.table(chunks),
-        redirect = true,
     })
     if ok_timeout and socketutil and socketutil.reset_timeout then
         pcall(socketutil.reset_timeout)

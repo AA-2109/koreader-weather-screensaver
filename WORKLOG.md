@@ -166,6 +166,47 @@ light snow), both fixed locally (not pushed):
   general (pre-existing — temp, divider and detail rows overlap each
   other); only the footer-vs-forecast guarantee was in scope here.
 
+## Fixes — LuaSec redirect bug (2026-12-10)
+
+- **Cause:** `http_adapter.lua` passed `redirect = true` in the
+  request table to `client.request`. For HTTPS the client is LuaSec
+  `ssl.https`, which explicitly rejects that field, so every update
+  failed before any network traffic with "Open-Meteo returned HTTP
+  redirect not supported". Found in the emulator (KOReader v2026.07.1,
+  desktop Linux): the plugin loaded and its menu entry appeared at
+  ≡ → Tools → Page 2 → More tools → Weather Screensaver, "Show current
+  settings" worked, but "Update weather screensaver now" showed that
+  popup and wrote no `weather.png`.
+- **Fix (one line):** removed the `redirect` field from the request
+  table in `http_adapter.lua`, with a comment noting LuaSec rejects it.
+  Plain `socket.http` follows redirects by default, and Open-Meteo
+  returns HTTP 200 with 0 redirects (live curl check 2026-12-10), so
+  no redirect handling is needed.
+- **Regression test:** `tests/test_http_adapter.lua` (4 tests) —
+  https fetch passes no redirect field to mocked `ssl.https`, http
+  fetch passes none either, mocked LuaSec guard rejecting a redirect
+  field, and a source check that no redirect field remains. Registered
+  in `tests/run_tests.lua`.
+- **Tests:** `lua5.4 tests/run_tests.lua` — **59 passed, 0 failed**
+  (55 before + 4 new); `python3 tests/test_png_python.py` — passed.
+- **Emulator re-test (run 2, same v2026.07.1 setup, fresh data dir
+  `ko-data2`):** the redirect error is GONE — the request now goes out
+  — but the update still failed with a different popup, verbatim:
+  "Weather update failed: Open-Meteo returned HTTP Broken pipe / Last
+  good image was kept." (two attempts, identical). No `weather.png`
+  was written. Diagnosis, proven with KOReader's own luajit + bundled
+  LuaSec: all TLS from KOReader's stack fails in this VM ("Broken
+  pipe", also to example.com), while plain HTTP works and curl reaches
+  Open-Meteo with HTTP 200 — the VM routes egress through an
+  authenticating HTTP proxy (`hatch-egress-proxy:3128`), which
+  LuaSocket/LuaSec ignores, and direct TLS is reset by the sandbox.
+  So the live fetch is **NOT verified end-to-end in this emulator**;
+  it needs a network without the proxy (real Kindle, or a VM with
+  direct internet). Menu entry and "Show current settings" still work
+  in run 2. Full report: `emulator-test/TEST-REPORT-v2.md`.
+- **No v2 ZIP was packaged** from this run, because the emulator
+  re-test did not produce a successful update / `weather.png`.
+
 ## TODO (device testing, in order)
 
 1. Copy `.koplugin` to a jailbroken Paperwhite 4, restart KOReader,
