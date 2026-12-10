@@ -473,3 +473,17 @@ light snow), both fixed locally (not pushed):
   ko-data5/settings.reader.lua contains ["design"] = "forecast" after a clean
   exit. No live Update attempted (known VM proxy TLS block). Not yet pushed
   to GitHub.
+
+## README rewrite (2026-12-10, not yet pushed)
+
+- Artem asked for a full README update to reflect all new features.
+- README.md rewritten: header bullets now list language (31, no Russian) and design
+  (Classic default, 4 layouts); new Language section (full language list, how to
+  change, transliteration note for the bitmap font); Designs section kept and linked
+  from Configuration; Configuration rewritten around the menu (Set location…, Language…,
+  Design…, Show current settings) with `design` added to the settings.lua example and
+  validation; How it works notes the design layout step; Project structure lists
+  i18n.lua / i18n_*.lua, test_i18n.lua and test_design.lua; Tests section updated to
+  89 tests with design/localisation/transliteration coverage; Limitations updated
+  (transliteration, AI-written translations, emulator vs real-device verification).
+  Artem's user-attachments sample image link was kept as-is. Tests still 89/0.
