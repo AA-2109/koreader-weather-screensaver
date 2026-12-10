@@ -18,7 +18,7 @@ in `pcall` with a direct-call fallback (see below).
 |---|---|
 | `ui/uimanager` (via `try_require`) | `UIManager:show` — displaying popups |
 | `ui/widget/infomessage` (via `try_require`) | `InfoMessage:new{text=...}` |
-| `device` (via `try_require`) | `Device.screen:getWidth()` / `getHeight()` |
+| `device` (via `try_require`) | `Device.screen:getScreenWidth()` / `getScreenHeight()` (native size), falling back to `getWidth()` / `getHeight()` |
 | `datastorage` (via `try_require`) | `DataStorage.getDataDir()` |
 | `ui/trapper`, `ui/networkmgr` (via `try_require`) | Wi-Fi gating in `run_networked` |
 | `G_reader_settings` (global) | `readSetting("weather_screensaver")` / `saveSetting("weather_screensaver", ...)` |
@@ -123,6 +123,14 @@ That last step is the important caveat: a `settings.lua` containing
 `language`, `design` or a location overrides whatever the user picked
 in the menu. Remove the file (or the key) for menu choices to stick.
 
+**Legacy screen-size migration:** a stored size of exactly 1072×1448
+(the Paperwhite 4 default of pre-universal versions) is treated as
+"auto" (`screen_width` / `screen_height` set to `0`) at the end of
+this function, after both merges. On a Paperwhite 4 auto resolves to
+exactly that size, so nothing changes there; on any other device the
+old stored size would pin the image to the wrong size. An explicit
+size in `settings.lua` must differ from 1072×1448 to survive.
+
 ```lua
 package.path = "weather_screensaver.koplugin/?.lua;" .. package.path
 local adapter = require("koreader_adapter")
@@ -171,22 +179,30 @@ local ok, err = adapter.save_settings({ language = "de", design = "minimal" })
 function adapter.screen_size(fallback_w, fallback_h)
 ```
 
-Returns the real screen size in pixels when KOReader can report it,
-otherwise the configured size.
+Returns the native screen size in pixels, normalised to portrait,
+when KOReader can report it, otherwise the given fallbacks. KOReader
+forces portrait for image screensavers (`ui/screensaver.lua`:
+`modeExpectsPortrait()` is true for cover/random_image, and `show()`
+switches to portrait when in landscape), so the image must be portrait
+in native orientation whatever the current rotation is.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `fallback_w` | integer | Width to return when the device screen is unavailable (normally `cfg.screen_width`, 1072 on a Paperwhite 4). |
-| `fallback_h` | integer | Height to return when the device screen is unavailable (normally `cfg.screen_height`, 1448). |
+| `fallback_w` | integer | Width to return when the device screen is unavailable (normally `cfg.screen_width`, `0` = auto). |
+| `fallback_h` | integer | Height to return when the device screen is unavailable (normally `cfg.screen_height`, `0` = auto). |
 
 **Returns:** `w, h` — two numbers. Inside KOReader these come from
-`Device.screen:getWidth()` / `getHeight()` (each `pcall`-guarded; both
-must succeed and be non-`nil`, otherwise the fallbacks are used).
+`Device.screen:getScreenWidth()` / `getScreenHeight()` (native,
+rotation-independent; each `pcall`-guarded, both must succeed and be
+positive numbers), falling back to the rotation-aware
+`getWidth()` / `getHeight()`. Both paths are normalised to portrait
+(`w = min`, `h = max`) before returning.
 
 ```lua
-local w, h = adapter.screen_size(1072, 1448)
-print(w, h)  -- 1072  1448 off-device (fallbacks);
-             -- e.g. 600  800 in the desktop KOReader emulator
+local w, h = adapter.screen_size(0, 0)
+print(w, h)  -- 0  0 off-device (fallbacks);
+             -- e.g. 800  1280 in the desktop KOReader emulator
+             -- (1280x800 landscape window, normalised to portrait)
 ```
 
 ### `adapter.resolve_output_path(output_path)`

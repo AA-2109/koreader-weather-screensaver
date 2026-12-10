@@ -43,7 +43,7 @@ function weather.build_url(cfg)
         "current=" .. table.concat(CURRENT_VARS, ","),
         "daily=" .. table.concat(DAILY_VARS, ","),
         "timezone=" .. url_escape(cfg.timezone),
-        "forecast_days=3",
+        "forecast_days=5",
         "temperature_unit=" .. cfg.temperature_unit,
         "wind_speed_unit=" .. cfg.wind_speed_unit,
     }

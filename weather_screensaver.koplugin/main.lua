@@ -141,10 +141,14 @@ function WeatherScreensaver:getConfig()
     if not cfg then
         return nil, table.concat(errs, "; ")
     end
-    -- Use the real screen size when KOReader can report it.
-    local w, h = koreader_adapter.screen_size(
+    -- Screen size: an explicit size in settings.lua wins; otherwise the
+    -- real (portrait, native) device size from KOReader; otherwise the
+    -- Paperwhite 4 fallback. This is what makes the plugin universal
+    -- across Kindle/Kobo/PocketBook models.
+    local dw, dh = koreader_adapter.screen_size(
         cfg.screen_width, cfg.screen_height)
-    cfg.screen_width, cfg.screen_height = w, h
+    cfg.screen_width, cfg.screen_height =
+        config.resolve_screen_size(cfg, dw, dh)
     cfg.output_path = koreader_adapter.resolve_output_path(cfg.output_path)
     return cfg
 end

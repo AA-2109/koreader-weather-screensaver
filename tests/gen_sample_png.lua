@@ -30,7 +30,7 @@ end
 local small = render.render(w, config.from_user({ screen_width = 320, screen_height = 240 }))
 write(outdir .. "/small.png", small.png)
 
-local full = render.render(w, config.defaults())
+local full = render.render(w, config.from_user({ screen_width = 1072, screen_height = 1448 }))
 write(outdir .. "/full.png", full.png)
 
 print("wrote " .. outdir .. "/small.png (" .. #small.png .. " bytes)")

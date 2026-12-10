@@ -30,15 +30,19 @@ from `config.DEFAULTS`):
 | `language` | string | `"pl"` | One of the 31 supported language codes (see below) |
 | `temperature_unit` | string | `"celsius"` | `"celsius"` or `"fahrenheit"` |
 | `wind_speed_unit` | string | `"kmh"` | `"kmh"`, `"ms"`, `"mph"` or `"kn"` |
-| `screen_width` | integer | `1072` | Render width in px, 100…4000 |
-| `screen_height` | integer | `1448` | Render height in px, 100…4000 |
+| `screen_width` | integer | `0` | Render width in px: `0` = auto (device size), else 100…4000 |
+| `screen_height` | integer | `0` | Render height in px: `0` = auto (device size), else 100…4000 |
 | `output_path` | string | `"weather.png"` | Must end in `.png`; relative paths are resolved under `<data dir>/screensaver/` by the adapter |
 | `show_daily` | boolean | `true` | Whether the 3-day forecast strip is drawn |
 | `update_on_start` | boolean | `false` | Reserved; whether to update on plugin start |
-| `design` | string | `"classic"` | One of `"classic"`, `"minimal"`, `"forecast"`, `"compact"` |
+| `design` | string | `"classic"` | One of `"classic"`, `"minimal"` or `"forecast"` |
 
-The defaults describe Warsaw, Poland on a Kindle Paperwhite 4
-(1072×1448), metric units, Polish language, classic design.
+The defaults describe Warsaw, Poland, metric units, Polish language,
+classic design — and an automatic screen size (`0,0`): the real device
+size is read from KOReader at update time (see
+`config.resolve_screen_size` and `koreader_adapter.screen_size`).
+1072×1448 (Paperwhite 4) is only the fallback when KOReader cannot
+report a size.
 
 ## Constants
 
@@ -53,13 +57,12 @@ reads it, and `config.validate` does not touch it.
 An array of the valid design names, in menu order:
 
 ```lua
-config.DESIGNS = { "classic", "minimal", "forecast", "compact" }
+config.DESIGNS = { "classic", "minimal", "forecast" }
 ```
 
 - `"classic"` — the full dashboard (big temperature, condition, detail rows, 3-day strip).
 - `"minimal"` — location, one big icon, a huge temperature, condition and feels-like only.
-- `"forecast"` — current conditions as a compact header, the 3-day strip as the main element.
-- `"compact"` — icon + temperature side by side, detail rows in two columns, smaller strip.
+- `"forecast"` — one big "today" (icon, huge temperature, condition) and a 4-day grid below it, each day a quarter of the width.
 
 Use it to build the Design menu instead of hard-coding the list (that is
 what `main.lua` does).
@@ -137,21 +140,23 @@ returns one error string per bad field, not just the first.
   - `language` must be one of the 31 supported codes (below).
   - `temperature_unit` must be `"celsius"` or `"fahrenheit"`.
   - `wind_speed_unit` must be `"kmh"`, `"ms"`, `"mph"` or `"kn"`.
-  - `screen_width` and `screen_height` must be integers between 100
-    and 4000 (inclusive). `1072.5` is rejected.
+  - `screen_width` and `screen_height` must each be `0` (auto) or an
+    integer between 100 and 4000 (inclusive). `1072.5` is rejected, and
+    exactly one of them being `0` is rejected too (both auto or both
+    set). A stored `1072x1448` from a pre-universal version is treated
+    as auto by `koreader_adapter.load_settings`, not by validation.
   - `output_path` must be a non-empty string ending in `.png`
     (case-sensitive: `"weather.PNG"` is rejected).
   - `show_daily` and `update_on_start`, when present, must be
     booleans. (`nil` is allowed — it means "not set".)
-  - `design` must be `"classic"`, `"minimal"`, `"forecast"` or
-    `"compact"`.
+  - `design` must be `"classic"`, `"minimal"` or `"forecast"`.
   - If `cfg` is not a table at all, returns `nil, { "config must be a
     table" }`.
 - **Errors:** none raised — failures are reported via the return
   values, never via `error()`.
 
 Boundary values are accepted: latitude `90` / `-90`, longitude `180` /
-`-180`, screen `100` / `4000` all validate.
+`-180`, screen `100` / `4000`, and screen `0` / `0` (auto) all validate.
 
 ### `config.from_user(user)`
 
@@ -175,6 +180,30 @@ local cfg, errs = config.from_user({ language = "de", design = "minimal" })
 if not cfg then
     print("bad config: " .. table.concat(errs, "; "))
 end
+```
+
+### `config.resolve_screen_size(cfg, dev_w, dev_h)`
+
+```lua
+local w, h = config.resolve_screen_size(cfg, dev_w, dev_h)
+```
+
+Decide the pixel size to render at. Priority: an explicit size in the
+config (both dimensions > 0) wins; otherwise the device size reported
+by KOReader (both dimensions valid, 100…4000); otherwise the
+Paperwhite 4 fallback (`config.LEGACY_DEFAULT_WIDTH` /
+`config.LEGACY_DEFAULT_HEIGHT`, 1072×1448). Returns two integers.
+`main.lua` `getConfig()` calls this with the size from
+`koreader_adapter.screen_size()`.
+
+```lua
+local w, h = config.resolve_screen_size(config.defaults(), 1264, 1680)
+-- 1264, 1680 (auto + Kobo Libra 2 / Kindle Scribe size)
+local w2, h2 = config.resolve_screen_size(
+    config.from_user({ screen_width = 800, screen_height = 600 }), 1264, 1680)
+-- 800, 600 (explicit size wins)
+local w3, h3 = config.resolve_screen_size(config.defaults(), nil, nil)
+-- 1072, 1448 (no device size: fallback)
 ```
 
 ## Internal helpers

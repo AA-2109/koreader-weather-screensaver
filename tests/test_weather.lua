@@ -32,7 +32,7 @@ run("weather: URL contains Warsaw coords, units and all variables", function()
     assert_contains(url, "current=temperature_2m")
     assert_contains(url, "weather_code")
     assert_contains(url, "daily=")
-    assert_contains(url, "forecast_days=3")
+    assert_contains(url, "forecast_days=5")
 end)
 
 run("weather: URL honours fahrenheit / mph overrides", function()

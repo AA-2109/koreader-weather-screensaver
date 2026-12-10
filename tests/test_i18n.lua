@@ -94,7 +94,8 @@ end)
 run("i18n: screensaver layout has no overflow in any language", function()
     local render = require("render")
     for _, l in ipairs(i18n.LANGUAGES) do
-        local cfg = config.from_user({ language = l.code })
+        local cfg = config.from_user({ language = l.code,
+            screen_width = 1072, screen_height = 1448 })
         assert_not_nil(cfg, "cfg for " .. l.code)
         for _, code in ipairs(i18n.CODES) do
             local w = { temperature = -3, apparent_temperature = -7,

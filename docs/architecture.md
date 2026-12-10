@@ -66,7 +66,7 @@ w = {
     precipitation = 0.2,           -- mm, may be nil
     weather_code = 71,             -- WMO code
     time = "2026-12-08T14:30",     -- ISO 8601, may be nil
-    daily = {                      -- up to 3 days, may be nil/empty
+    daily = {                      -- up to 5 days, may be nil/empty
         { date = "2026-12-08", weather_code = 71,
           temp_max = 0.5, temp_min = -5.0, precip_probability = 80 },
         -- ...
@@ -108,11 +108,10 @@ the bitmap font has no glyphs for them. See [i18n](api/i18n.md) and
 
 ## Designs
 
-`render.layout(w, cfg)` dispatches on `cfg.design` to one of four
+`render.layout(w, cfg)` dispatches on `cfg.design` to one of three
 layout functions — `classic` (the original dashboard), `minimal`
-(huge temperature, nothing else), `forecast` (the 3-day strip as the
-main element), `compact` (dense, two-column details). Each layout
-returns the same shape: `{ width, height, elements, overflow }`, and
+(huge temperature, nothing else), `forecast` (one big "today" + a
+4-day grid below it). Each layout returns the same shape: `{ width, height, elements, overflow }`, and
 `render.render` draws whatever elements the layout produced. Adding a
 design means adding one layout function + one entry in
 `config.DESIGNS` + one name in `i18n` — see

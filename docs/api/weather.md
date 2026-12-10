@@ -57,7 +57,7 @@ https://api.open-meteo.com/v1/forecast?latitude=52.23&longitude=21.01
   wind_direction_10m,wind_gusts_10m
   &daily=weather_code,temperature_2m_max,temperature_2m_min,
   precipitation_probability_max
-  &timezone=Europe%2FWarsaw&forecast_days=3
+  &timezone=Europe%2FWarsaw&forecast_days=5
   &temperature_unit=celsius&wind_speed_unit=kmh
 ```
 
@@ -68,7 +68,7 @@ instead of an error, so always validate first.
 
 **Notes:**
 
-- `forecast_days=3` is fixed: the renderer draws a 3-day strip.
+- `forecast_days=5` is fixed: the classic renderer draws a 3-day strip and the forecast design draws a 4-day grid from the same data.
 - The `current` and `daily` variable lists are fixed module constants
   (`CURRENT_VARS`, `DAILY_VARS`); adding a variable means adding it
   there, in `parse_response()`, and in the renderer.
@@ -250,7 +250,7 @@ local cfg = config.from_user({})  -- defaults: Warsaw, pl, celsius, kmh
 print(weather.build_url(cfg))
 -- https://api.open-meteo.com/v1/forecast?latitude=52.23&longitude=21.01
 --   &current=temperature_2m,...&daily=weather_code,...
---   &timezone=Europe%2FWarsaw&forecast_days=3
+--   &timezone=Europe%2FWarsaw&forecast_days=5
 --   &temperature_unit=celsius&wind_speed_unit=kmh
 
 -- 2. Parse a decoded response (decode the JSON text first).

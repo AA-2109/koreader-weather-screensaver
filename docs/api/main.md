@@ -89,9 +89,12 @@ fills in the real screen size and the resolved output path.
 **Returns:**
 
 - On success: `cfg` — a validated config table. `cfg.screen_width` /
-  `cfg.screen_height` are the real screen size reported by KOReader
-  (falling back to the configured size), and `cfg.output_path` is the
-  absolute path resolved by `koreader_adapter.resolve_output_path`.
+  `cfg.screen_height` are the resolved render size: an explicit size
+  from `settings.lua` wins, otherwise the portrait native device size
+  from `koreader_adapter.screen_size` (via
+  `config.resolve_screen_size`), otherwise the 1072×1448 fallback.
+  `cfg.output_path` is the absolute path resolved by
+  `koreader_adapter.resolve_output_path`.
 - On failure: `nil, err` — `err` is a single string, the validation
   errors joined with `"; "`.
 
@@ -214,7 +217,7 @@ Changes the screensaver design and saves it.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `design` | string | One of `config.DESIGNS`: `"classic"` (full dashboard, default), `"minimal"` (huge temperature only), `"forecast"` (3-day strip as the main element), `"compact"` (dense, two-column details). Case is normalised by `config.from_user`. |
+| `design` | string | One of `config.DESIGNS`: `"classic"` (full dashboard, default), `"minimal"` (huge temperature only), `"forecast"` (one big "today" + 4-day grid). Case is normalised by `config.from_user`. |
 
 **Returns:** `true` on a successful save, `false` with a popup
 (`bad_config` / `could_not_save`) when validation or saving fails.

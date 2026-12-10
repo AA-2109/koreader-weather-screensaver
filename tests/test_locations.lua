@@ -77,7 +77,7 @@ run("locations: apply changes only the location fields", function()
     -- everything else is untouched
     assert_eq(updated.language, "pl")
     assert_eq(updated.temperature_unit, "celsius")
-    assert_eq(updated.screen_width, 1072)
+    assert_eq(updated.screen_width, 0) -- auto (defaults are 0,0 now)
     assert_eq(updated.output_path, "weather.png")
 end)
 

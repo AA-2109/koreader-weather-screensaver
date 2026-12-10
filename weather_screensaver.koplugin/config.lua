@@ -9,7 +9,10 @@ Defaults (confirmed by the user, 2026-12-08):
   location  Warsaw, Poland — latitude 52.23, longitude 21.01
   timezone  Europe/Warsaw
   units     Celsius, km/h
-  device    Kindle Paperwhite 4 — 1072 x 1448, 300 ppi, 6-inch e-ink
+  screen    auto (0 x 0): the real device size is read from KOReader at
+            update time (Device.screen, see koreader_adapter.screen_size);
+            1072 x 1448 (Kindle Paperwhite 4) is only the fallback when
+            KOReader cannot report a size (e.g. in the unit tests)
   language  pl (Polish weather descriptions; "en" for English)
   output    weather.png (resolved by the adapter to the KOReader
             screensaver folder on the device; see README.md)
@@ -19,6 +22,14 @@ local config = {}
 
 local autoupdate = require("autoupdate")
 
+-- The screen size the pre-universal versions stored as their default
+-- (Kindle Paperwhite 4). koreader_adapter.load_settings() treats a stored
+-- 1072x1448 as "auto" (0,0): on a Paperwhite 4 auto resolves to exactly
+-- this size, and on any other device it would pin the image to the wrong
+-- size. An explicit size in settings.lua must differ from this.
+config.LEGACY_DEFAULT_WIDTH = 1072
+config.LEGACY_DEFAULT_HEIGHT = 1448
+
 config.DEFAULTS = {
     latitude = 52.23,
     longitude = 21.01,
@@ -27,8 +38,8 @@ config.DEFAULTS = {
     language = "pl",
     temperature_unit = "celsius",
     wind_speed_unit = "kmh",
-    screen_width = 1072,
-    screen_height = 1448,
+    screen_width = 0, -- 0 = auto: read the device screen size (see below)
+    screen_height = 0,
     output_path = "weather.png",
     show_daily = true,
     update_on_start = false,
@@ -49,11 +60,10 @@ local VALID_LANGUAGES = { bg = true, bs = true, cs = true, da = true,
 local VALID_TEMP_UNITS = { celsius = true, fahrenheit = true }
 local VALID_WIND_UNITS = { kmh = true, ms = true, mph = true, kn = true }
 -- Screensaver designs: classic (full dashboard), minimal (big
--- temperature only), forecast (3-day strip is the main element),
--- compact (everything dense on one screen).
+-- temperature only), forecast (today big, 4-day grid below).
 local VALID_DESIGNS = { classic = true, minimal = true,
-                        forecast = true, compact = true }
-config.DESIGNS = { "classic", "minimal", "forecast", "compact" }
+                        forecast = true }
+config.DESIGNS = { "classic", "minimal", "forecast" }
 
 local function is_number(v) return type(v) == "number" end
 local function is_integer(v)
@@ -116,11 +126,18 @@ function config.validate(cfg)
     if not VALID_WIND_UNITS[cfg.wind_speed_unit] then
         err("wind_speed_unit must be 'kmh', 'ms', 'mph' or 'kn'")
     end
-    if not is_integer(cfg.screen_width) or cfg.screen_width < 100 or cfg.screen_width > 4000 then
-        err("screen_width must be an integer between 100 and 4000")
+    if not is_integer(cfg.screen_width)
+        or (cfg.screen_width ~= 0
+            and (cfg.screen_width < 100 or cfg.screen_width > 4000)) then
+        err("screen_width must be 0 (auto) or an integer between 100 and 4000")
     end
-    if not is_integer(cfg.screen_height) or cfg.screen_height < 100 or cfg.screen_height > 4000 then
-        err("screen_height must be an integer between 100 and 4000")
+    if not is_integer(cfg.screen_height)
+        or (cfg.screen_height ~= 0
+            and (cfg.screen_height < 100 or cfg.screen_height > 4000)) then
+        err("screen_height must be 0 (auto) or an integer between 100 and 4000")
+    end
+    if (cfg.screen_width == 0) ~= (cfg.screen_height == 0) then
+        err("screen_width and screen_height must both be 0 (auto) or both set")
     end
     if type(cfg.output_path) ~= "string" or cfg.output_path == "" then
         err("output_path must be a non-empty string")
@@ -137,7 +154,7 @@ function config.validate(cfg)
         cfg.design = string.lower(cfg.design)
     end
     if not VALID_DESIGNS[cfg.design] then
-        err("design must be 'classic', 'minimal', 'forecast' or 'compact'")
+        err("design must be 'classic', 'minimal' or 'forecast'")
     end
     if type(cfg.auto_update) ~= "boolean" then
         err("auto_update must be a boolean")
@@ -161,6 +178,23 @@ function config.validate(cfg)
 
     if #errors > 0 then return nil, errors end
     return cfg, nil
+end
+
+--- Decide the pixel size to render at. Priority:
+--   1. an explicit size in the config (both dimensions > 0);
+--   2. the device size reported by KOReader (both dimensions valid);
+--   3. the Paperwhite 4 fallback (1072x1448).
+-- @return width, height (integers)
+function config.resolve_screen_size(cfg, dev_w, dev_h)
+    if cfg.screen_width > 0 and cfg.screen_height > 0 then
+        return cfg.screen_width, cfg.screen_height
+    end
+    if type(dev_w) == "number" and type(dev_h) == "number"
+        and dev_w >= 100 and dev_w <= 4000
+        and dev_h >= 100 and dev_h <= 4000 then
+        return math.floor(dev_w), math.floor(dev_h)
+    end
+    return config.LEGACY_DEFAULT_WIDTH, config.LEGACY_DEFAULT_HEIGHT
 end
 
 --- Merge + validate in one step; returns cfg|nil, errors|nil.

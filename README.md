@@ -6,7 +6,11 @@ non-commercial use**) and saves it as a grayscale PNG you can use as a
 KOReader sleep-screen image.
 
 - **Location (default):** Warsaw, Poland — 52.23, 21.01, `Europe/Warsaw`
-- **Target device (default):** Kindle Paperwhite 4 — **1072 × 1448**, 300 ppi, 6-inch e-ink
+- **Devices:** any KOReader device — Kindle, Kobo, PocketBook. The image
+  size is read from the device itself (`Device.screen`, portrait native
+  size), and the layout scales to it, so it works on a 600×800 Kindle
+  as well as on a 1404×1872 Kobo Elipsa. 1072×1448 (Paperwhite 4) is
+  only the fallback when KOReader cannot report a size.
 - **Units (default):** °C, km/h
 - **Language (default):** Polish (`pl`) — 31 European languages, Russian excluded
 - **Design (default):** Classic — 4 layouts to choose from
@@ -42,13 +46,12 @@ the entry is on page 2, right after the “More tools” row.
 
 ## Designs
 
-Four screensaver layouts, switchable from the menu
+Three screensaver layouts, switchable from the menu
 (≡ → Tools → Weather Screensaver → **Design…**):
 
 - **Classic** — the full dashboard: big temperature, condition, details, 3-day forecast.
 - **Minimal** — just the location, one big icon, a huge temperature, condition and feels-like.
-- **Forecast** — current conditions as a compact header, the 3-day forecast as the main element.
-- **Compact** — everything dense on one screen: icon + temperature side by side, detail rows in two columns, smaller forecast strip.
+- **Forecast** — one big "today" (icon, huge temperature, condition) and a 4-day grid below it, each day taking a quarter of the width.
 
 The design is saved with the other settings; changing it takes effect on the next Update.
 Design names are translated into all 31 supported languages.
@@ -164,11 +167,12 @@ ways:
       timezone = "Europe/Warsaw",
       location_name = "Warszawa",
       language = "pl",               -- one of 31 codes: bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt, lv, mk, mt, nb, nl, pl, pt, ro, sk, sl, sq, sr, sv, uk (no Russian)
-      design = "classic",            -- "classic", "minimal", "forecast" or "compact"
+      design = "classic",            -- "classic", "minimal" or "forecast"
       temperature_unit = "celsius",  -- "celsius" or "fahrenheit"
       wind_speed_unit = "kmh",       -- "kmh", "ms", "mph" or "kn"
-      screen_width = 1072,           -- Paperwhite 4 default
-      screen_height = 1448,
+      screen_width = 0,              -- 0 = auto: read the device screen size
+      screen_height = 0,             -- (explicit size wins if both are set;
+                                      -- 1072x1448 is the fallback, not a default)
       output_path = "weather.png",   -- relative: <data dir>/screensaver/
                                       -- absolute paths are used as-is
       show_daily = true,
@@ -258,7 +262,7 @@ tests/
 ## Tests
 
 ```sh
-lua5.4 tests/run_tests.lua        # 101 Lua tests, must all pass
+lua5.4 tests/run_tests.lua        # 118 Lua tests, must all pass
 python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 ```
 

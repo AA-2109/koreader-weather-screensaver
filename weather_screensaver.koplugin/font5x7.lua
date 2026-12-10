@@ -81,9 +81,11 @@ local GLYPHS = {
     ["\\"] = g("#....", "#....", ".#...", "..#..", "...#.", "....#", "....#"),
     ["]"] = g(".###.", "...#.", "...#.", "...#.", "...#.", "...#.", ".###."),
     ["_"] = g(".....", ".....", ".....", ".....", ".....", ".....", "#####"),
-    -- Degree sign: a small ring (circle) at the top of the cell, not a
-    -- diamond — the previous 5-row diamond read as "❖" next to digits.
-    ["°"] = g(".###.", "#...#", "#...#", ".###.", ".....", ".....", "....."),
+    -- Degree sign: a small 3x3 ring at the top of the cell, not a
+    -- diamond — the previous 5-row diamond read as "❖" next to
+    -- digits, and the 5x4 ring that replaced it was as wide as a
+    -- digit and looked too big next to the temperature.
+    ["°"] = g(".###.", ".#.#.", ".###.", ".....", ".....", ".....", "....."),
     -- Polish letters (acute / tail approximated in the 5x7 grid)
     ["Ą"] = g(".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#..##"),
     ["Ć"] = g("...#.", ".###.", "#...#", "#....", "#....", "#...#", ".###."),

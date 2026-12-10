@@ -16,8 +16,14 @@ local function sample_weather()
     }
 end
 
+-- Paperwhite 4 size, spelled out: defaults are now 0,0 (auto), which
+-- only resolves to a real size through config.resolve_screen_size().
+local function pw4_cfg()
+    return config.from_user({ screen_width = 1072, screen_height = 1448 })
+end
+
 run("render: layout has no overflow at the default Paperwhite 4 size", function()
-    local cfg = config.defaults()
+    local cfg = pw4_cfg()
     local layout = render.layout(sample_weather(), cfg)
     assert_eq(#layout.overflow, 0)
     assert_eq(layout.width, 1072)
@@ -25,7 +31,7 @@ run("render: layout has no overflow at the default Paperwhite 4 size", function(
 end)
 
 run("render: layout has no overflow with the longest Polish descriptions", function()
-    local cfg = config.defaults()
+    local cfg = pw4_cfg()
     for _, code in ipairs({ 48, 57, 67, 75, 82, 86, 99 }) do
         local w = sample_weather()
         w.weather_code = code
@@ -43,7 +49,7 @@ run("render: layout fits a small screen by shrinking text scale", function()
 end)
 
 run("render: layout works with minimal weather (no daily, no optional fields)", function()
-    local cfg = config.defaults()
+    local cfg = pw4_cfg()
     local layout = render.layout({ temperature_2m = nil, temperature = 5, weather_code = 0 }, cfg)
     assert_eq(#layout.overflow, 0)
 end)
@@ -93,6 +99,85 @@ run("render: every icon key draws without error", function()
     assert_true(true) -- reaching here means no icon crashed
 end)
 
+run("render: sun rays are short and stay inside the icon box", function()
+    -- Regression: the old rays reached r + half - gap from the centre,
+    -- sticking out past the icon's own bounding box. Rays are now
+    -- short stubs (length size/8) ending well inside the box.
+    local canvas = render.new_canvas(400, 400)
+    render.draw_icon(canvas, "sun", 200, 200, 200, 0)
+    -- Ray tip is at r + gap + size/8 = 40 + 10 + 25 = 75 from centre.
+    assert_eq(canvas:get(200 + 65, 200), 0, "sun ray should reach near its tip")
+    -- Past the tip, up to the box edge (half = 100), the ray must be gone.
+    assert_eq(canvas:get(200 + 90, 200), 255, "sun ray sticks out of the box")
+end)
+
+run("render: sun disc is smaller than half the icon box", function()
+    -- The sun disc used to be size/4 in radius (half the box wide),
+    -- which read as a heavy black ball next to the cloud. It is now
+    -- size/5; the rays still reach near the box edge.
+    local canvas = render.new_canvas(400, 400)
+    render.draw_icon(canvas, "sun", 200, 200, 200, 0)
+    -- A point at size/4 from the centre, between two rays (22.5 deg),
+    -- is outside the new disc (radius 40) but was inside the old one
+    -- (radius 50): it must be white now.
+    local a = math.pi / 8
+    local px = 200 + math.floor(50 * math.cos(a))
+    local py = 200 - math.floor(50 * math.sin(a))
+    assert_eq(canvas:get(px, py), 255, "sun disc reaches too far")
+    -- A point well inside the disc must still be dark.
+    assert_eq(canvas:get(200 + 30, 200), 0, "sun disc should be dark")
+end)
+
+run("render: drizzle and rain draw different icons", function()
+    -- Regression: drizzle and rain used to share one branch and draw
+    -- identical slanted lines. Drizzle is short vertical dashes, rain
+    -- is long slanted lines, so the canvases must differ.
+    local function draw(icon)
+        local canvas = render.new_canvas(400, 400)
+        render.draw_icon(canvas, icon, 200, 200, 190, 0)
+        return canvas
+    end
+    local d, r = draw("drizzle"), draw("rain")
+    local diff, dark_d, dark_r = 0, 0, 0
+    for y = 200, 380 do
+        for x = 100, 300 do
+            local a, b = d:get(x, y) == 0, r:get(x, y) == 0
+            if a then dark_d = dark_d + 1 end
+            if b then dark_r = dark_r + 1 end
+            if a ~= b then diff = diff + 1 end
+        end
+    end
+    assert_true(diff > 50, "drizzle and rain canvases barely differ: " .. diff .. " px")
+    assert_true(dark_r > dark_d, "rain lines must be longer than drizzle dashes")
+end)
+
+run("render: snow dots and storm bolt scale with size", function()
+    -- Regression: snow dots had a fixed radius of 4 px and the storm
+    -- bolt fixed offsets, so at 365 px they were nearly invisible.
+    -- Both must grow with the icon size.
+    local function extent(icon, size)
+        local canvas = render.new_canvas(600, 600)
+        render.draw_icon(canvas, icon, 300, 300, size, 0)
+        local lo, hi = nil, nil
+        for y = 300 + math.floor(size / 8), 300 + math.floor(size / 2) do
+            for x = 300 - math.floor(size / 2), 300 + math.floor(size / 2) do
+                if canvas:get(x, y) == 0 then
+                    if not lo or y < lo then lo = y end
+                    if not hi or y > hi then hi = y end
+                end
+            end
+        end
+        if not lo then return 0 end
+        return hi - lo + 1
+    end
+    local snow_small, snow_big = extent("snow", 64), extent("snow", 256)
+    assert_true(snow_big > 2 * snow_small,
+        "snow dots do not scale: extent " .. snow_small .. " at 64, " .. snow_big .. " at 256")
+    local storm_small, storm_big = extent("storm", 64), extent("storm", 256)
+    assert_true(storm_big > 2 * storm_small,
+        "storm bolt does not scale: extent " .. storm_small .. " at 64, " .. storm_big .. " at 256")
+end)
+
 run("render: font handles Polish letters and the degree sign", function()
     assert_true(font.text_width("Zaśźółć ęń °C", 2) > 0)
     local canvas = render.new_canvas(400, 40)
@@ -109,26 +194,27 @@ end)
 run("render: degree sign is a small ring, not a diamond", function()
     local canvas = render.new_canvas(20, 20)
     font.draw(canvas, "°", 1, 1, 1, 0)
-    -- Ring pattern (5 wide, 4 tall, hollow centre):
+    -- Ring pattern (3 wide, 3 tall, hollow centre):
     --   .###.
-    --   #...#
-    --   #...#
+    --   .#.#.
     --   .###.
-    -- (the old glyph was a diamond: "..#.."/".#.#."/"#...#"/".#.#."/"..#..")
+    -- (the old glyph was a 5x4 ring: ".###."/"#...#"/"#...#"/".###.",
+    -- as wide as a digit and too big next to the temperature;
+    -- before that, a diamond: "..#.."/".#.#."/"#...#"/".#.#."/"..#..")
     local function on(x, y) return canvas:get(x, y) == 0 end
     assert_true(on(2, 1) and on(3, 1) and on(4, 1), "top row of ° should be ###")
-    assert_true(on(1, 2) and on(5, 2) and on(1, 3) and on(5, 3),
+    assert_true(on(2, 2) and on(4, 2),
         "sides of ° should be # (a diamond has a gap here)")
-    assert_true(on(2, 4) and on(3, 4) and on(4, 4), "bottom row of ° should be ###")
-    assert_true(not on(3, 2) and not on(3, 3), "centre of ° should be hollow")
-    assert_true(not on(1, 1) and not on(5, 1) and not on(1, 4) and not on(5, 4),
+    assert_true(on(2, 3) and on(3, 3) and on(4, 3), "bottom row of ° should be ###")
+    assert_true(not on(3, 2), "centre of ° should be hollow")
+    assert_true(not on(1, 1) and not on(5, 1) and not on(1, 3) and not on(5, 3),
         "corners of ° should be empty")
-    -- Rows 5-7 are empty: the glyph sits at the top of its cell.
+    -- Rows 4-7 are empty: the glyph sits at the top of its cell.
     local dark = 0
     for y = 1, 7 do
         for x = 1, 5 do if on(x, y) then dark = dark + 1 end end
     end
-    assert_eq(dark, 10, "° ring should have exactly 10 dark pixels (diamond had 8)")
+    assert_eq(dark, 8, "° ring should have exactly 8 dark pixels (was 10)")
 
     -- The same ring shows up inside a real temperature string.
     local c2 = render.new_canvas(200, 40)
@@ -154,7 +240,7 @@ run("render: Open-Meteo credit never overlaps the daily forecast", function()
     local day_kinds = { day_date = true, day_icon = true,
                         day_temps = true, day_precip = true }
     local sizes = {
-        config.defaults(), -- 1072x1448
+        pw4_cfg(), -- 1072x1448
         config.from_user({ screen_width = 320, screen_height = 240 }),
     }
     for _, cfg in ipairs(sizes) do

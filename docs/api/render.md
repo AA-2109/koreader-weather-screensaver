@@ -14,7 +14,10 @@ size: every text line is measured and its integer scale is shrunk
 until it fits inside the margins, so `render.layout` never overflows
 — `layout.overflow` is empty at every supported size (1072×1448
 down to 320×240), for every design, in every language, for every
-WMO weather code.
+WMO weather code. Fixed gaps and font scales are additionally scaled
+by `render.unit(cfg)` (smaller screen side / 1072, clamped to
+[0.25, 2]), so a design keeps its proportions on a 600×800 reader
+and on a 1404×1872 one instead of looking cramped or sparse.
 
 ## Dependencies
 
@@ -152,14 +155,32 @@ the bounding-box size in pixels.
 
 **Returns:** nothing. **Errors:** none — an unrecognised icon key
 falls through to the `else` branch and draws a literal `"?"`
-glyph at scale 5, so a new WMO code can never crash rendering.
+glyph, scaled with `size`, so a new WMO code can never crash rendering.
+
+Every element of every icon scales with `size` (no fixed pixel
+sizes), so an icon looks the same at 64 px in a strip and at 365 px
+as a hero.
 
 Icon shapes: `sun` is a filled disc with 8 rays; `partly` is a
-small sun plus a cloud; `cloud` is three overlapping filled circles
-with a filled base; `fog` is a cloud with three horizontal lines
-under it; `drizzle`/`rain` are a cloud with three slanted streaks;
+small sun *with rays* plus a cloud; `cloud` is three overlapping
+filled circles with a filled base; `fog` is a cloud with three
+horizontal lines under it; `drizzle` is a cloud with three short
+vertical dashes; `rain` is a cloud with three long slanted streaks;
 `snow` is a cloud with three filled dots; `storm` is a cloud with a
 zig-zag lightning bolt.
+
+### `render.unit(cfg)`
+
+```lua
+local u = render.unit(cfg)
+```
+
+Layout scale unit for a config: the smaller screen side divided by
+1072 (the smaller side of a Paperwhite 4 screen), clamped to
+[0.25, 2]. `1` at 1072×1448, ~0.56 at 600×800, ~1.31 at 1404×1872.
+Layouts scale their fixed gaps and font scales by this unit, so a
+design keeps its proportions on any device. At `u == 1` the classic
+design renders exactly as before the scaling was introduced.
 
 ### `render.layout(w, cfg)`
 
@@ -197,12 +218,12 @@ simply omitted from the image when `nil`):
 
 | Field | Type | Meaning |
 |---|---|---|
-| `screen_width`, `screen_height` | integer | Image size in pixels, 100–4000 (default 1072×1448) |
+| `screen_width`, `screen_height` | integer | Image size in pixels: `0` = auto (resolved to the device size before rendering), else 100–4000 |
 | `location_name` | string | Location shown at the top |
 | `language` | string | Language code for condition text and labels, e.g. `"pl"`, `"de"` |
 | `temperature_unit` | string | `"celsius"` or `"fahrenheit"` |
 | `wind_speed_unit` | string | `"kmh"`, `"ms"`, `"mph"` or `"kn"` |
-| `design` | string | `"classic"`, `"minimal"`, `"forecast"` or `"compact"` |
+| `design` | string | `"classic"`, `"minimal"` or `"forecast"` |
 | `show_daily` | boolean | Whether the 3-day strip is drawn at all |
 
 **Returns:** a table `{ width, height, elements, overflow }`.
@@ -221,9 +242,10 @@ simply omitted from the image when `nil`):
 - `overflow` — a list of text strings that still did not fit even
   at scale 1. **This is empty at every supported size** (the tests
   assert `#layout.overflow == 0` for every design × language × WMO
-  code at 1072×1448 and at 320×240). A non-empty list means a new
-  design or a new language broke the fit guarantee — treat it as a
-  bug, not as data to display.
+  code at 1072×1448 and at 320×240, and for every design at the real
+  device sizes 600×800, 758×1024, 1072×1448, 1264×1680 and
+  1404×1872). A non-empty list means a new design or a new language
+  broke the fit guarantee — treat it as a bug, not as data to display.
 
 **Errors:** none returned; a `cfg` missing `screen_width` /
 `screen_height` will raise a Lua error (arithmetic on `nil`), so
@@ -241,21 +263,22 @@ Renders a weather table + config into a complete PNG.
 `height` in pixels, `pixels` the flat canvas pixel table,
 `png` the encoded PNG bytes (a string starting with the PNG
 signature `\137PNG\r\n\26\n`), and `layout` the table returned by
-`render.layout(w, cfg)`. The image always has a 6 px black frame
-at the top and bottom edges. Icon elements are drawn with
+`render.layout(w, cfg)`. The image always has a black frame
+at the top and bottom edges (6 px at the 1072 reference size, scaled
+by `render.unit(cfg)`). Icon elements are drawn with
 `render.draw_icon`, dividers as two 1 px horizontal lines, and text
 elements with `font.draw` at their fitted scale, all in
 `render.BLACK`.
 
 ## The four designs (internal layout functions)
 
-`render.layout` dispatches on `cfg.design`. The four layouts are
+`render.layout` dispatches on `cfg.design`. The three layouts are
 local functions, not exported — use them through `render.layout`
 with `config.from_user({ design = ... })`. They share the helpers
 `new_ctx` (layout context: `ctx.add`, `ctx.header`, `ctx.footer`,
 `ctx.detail_rows`), `detail_rows_for` (builds the label/value rows
-from `w`, skipping `nil` fields) and `daily_strip` (the 3-day
-forecast columns).
+from `w`, skipping `nil` fields) and `daily_strip` (the forecast day
+columns).
 
 ### `layout_classic(w, cfg)` — design `"classic"` (default)
 
@@ -265,11 +288,12 @@ huge temperature (scale 12) at 36%, condition (scale 4) and
 feels-like (scale 3). A divider at 58% height, then up to six
 detail rows (humidity, wind + compass direction, pressure, cloud
 cover, precipitation, wind gusts; label left, value right, scale 3).
-The 3-day strip is anchored from the bottom — footer 8 px above
-the 6 px bottom frame, strip 10 px above the footer — so the
-“Open-Meteo” credit can never sit on top of the forecast; on very
-short screens (e.g. 320×240) it falls back to legacy positions
-(strip at `H - H*0.115`, footer at `H - 44`).
+All scales and fixed gaps are given at the 1072 reference size and
+scaled by `render.unit(cfg)`. The 3-day strip is anchored from the
+bottom — footer 8 px above the 6 px bottom frame, strip 10 px above
+the footer (at unit 1) — so the “Open-Meteo” credit can never sit on
+top of the forecast; on very short screens (e.g. 320×240) it falls
+back to legacy positions (strip at `H - H*0.115`, footer at `H - 44`).
 
 ### `layout_minimal(w, cfg)` — design `"minimal"`
 
@@ -281,21 +305,18 @@ needs to answer “how cold is it?” at a glance.
 
 ### `layout_forecast(w, cfg)` — design `"forecast"`
 
-Current conditions as a compact header: location + date, then the
-icon on the left (22% of the width) with the temperature (scale 8)
-and condition (scale 3) to its right, feels-like (scale 2) below.
-The 3-day strip is the main element (icons 110 px, date scale 3,
-temps scale 4, precipitation scale 3), with detail rows (scale 2)
-underneath — but only as many rows as fit above the footer; extra
-rows are dropped rather than overflowing.
-
-### `layout_compact(w, cfg)` — design `"compact"`
-
-Everything dense on one screen: header, then icon (20% of the
-width) + temperature (scale 9) side by side with the condition
-(scale 3) to the right, detail rows in **two columns** (rows 1, 3, 5
-left; 2, 4, 6 right; scale 2), and a smaller daily strip (icons
-64 px, date scale 2, temps scale 3, precipitation scale 2).
+One big "today" and a 4-day grid below it. Top: location + date,
+then a big centred icon (34% of the width), a huge temperature
+(scale 14), condition (scale 5) and feels-like (scale 3), placed
+relative to the band between the header and the grid so a short
+screen cannot push the hero into the grid (the feels-like line is
+dropped when it would not fit). The grid is anchored at the bottom:
+the next 4 days (`w.daily[2..5]`, today is the hero), each taking a
+quarter of the width — date (scale 4), icon (140 px), temps
+(scale 4 requested, fitted to 3 in the quarter-width columns) and
+precipitation probability (scale 3). `daily_strip`
+takes optional `first, count` arguments for this (classic uses the
+defaults, 1 and 3). No detail rows — the grid is the whole point.
 
 ## Internal helpers
 
@@ -318,7 +339,7 @@ plus a filled rectangular base) used by the `cloud`, `partly`,
 
 ### `new_ctx(w, cfg)` (local)
 
-Builds the shared layout context for the minimal/forecast/compact
+Builds the shared layout context for the minimal/forecast
 designs: `{ W, H, margin, inner, lang, L, overflow }` plus methods
 `ctx.add(kind, text, scale, y, align)` (fitted text element;
 `align` is `"left"`, `"center"` or `"right"`; appends to
@@ -367,7 +388,7 @@ local w = {
     },
 }
 
-local cfg = config.from_user({ design = "forecast" }) -- or "classic", "minimal", "compact"
+local cfg = config.from_user({ design = "forecast" }) -- or "classic", "minimal"
 local out = render.render(w, cfg)
 assert(#out.layout.overflow == 0, "layout overflowed!")
 local f = assert(io.open("weather.png", "wb"))
@@ -389,8 +410,8 @@ print(layout.width, layout.height, "overflow:", #layout.overflow)
 for _, el in ipairs(layout.elements) do
     if el.text then print(el.kind, el.text, "scale", el.scale) end
 end
--- Compare the four designs the way tests/test_design.lua does:
-for _, d in ipairs({ "classic", "minimal", "forecast", "compact" }) do
+-- Compare the three designs the way tests/test_design.lua does:
+for _, d in ipairs({ "classic", "minimal", "forecast" }) do
     local cfg = config.from_user({ design = d })
     local l = render.layout(w, cfg)
     print(d, "elements:", #l.elements, "overflow:", #l.overflow)

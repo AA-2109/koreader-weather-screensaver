@@ -579,3 +579,274 @@ light snow), both fixed locally (not pushed):
   passed)", 61 files, verified head). Tests re-verified before push: 101
   passed, 0 failed, Python PNG check passed. Remote head before push was
   5996301, matching the sync record — no remote divergence.
+
+## Universal screen size (2026-12-10, not yet pushed)
+
+- Artem asked to make the screensaver universal across devices (Kobo,
+  Kindle, any model) and whether KOReader has an API for the screen
+  size — yes: `Device.screen:getScreenWidth()/getScreenHeight()`
+  (native, rotation-independent, `ffi/framebuffer.lua`) and the
+  rotation-aware `getWidth()/getHeight()`. Verified against the bundled
+  KOReader v2026.07.1 source. KOReader also forces portrait for image
+  screensavers (`ui/screensaver.lua`: `modeExpectsPortrait()` is true
+  for cover/random_image, `show()` calls
+  `setRotationMode(DEVICE_ROTATED_UPRIGHT)` when in landscape), so the
+  PNG must be portrait in native orientation. `Device.screen:getDPI()`
+  exists too, but a pixel-matched PNG needs pixel size, not DPI;
+  KOReader's own `scaleBySize()` scales by `min(w,h)/600`, the same
+  proportional idea used here.
+- What was already universal, and what was not: `getConfig()` already
+  overrode the stored size with `Device.screen:getWidth()/getHeight()`
+  at update time, but the *layout* used fixed pixel gaps and font
+  scales (classic forecast strip fell below the fold on small screens,
+  everything looked sparse on big ones), and an explicit size in
+  `settings.lua` was silently ignored (unconditional override).
+- Changes:
+  * `config.lua`: defaults are now `screen_width = 0, screen_height = 0`
+    (0 = auto); validation accepts 0 or 100..4000, and rejects exactly
+    one of them being 0. New `config.resolve_screen_size(cfg, dev_w,
+    dev_h)`: explicit size wins, else device size, else the 1072x1448
+    fallback. `LEGACY_DEFAULT_WIDTH/HEIGHT = 1072/1448`.
+  * `koreader_adapter.lua`: `screen_size()` now prefers
+    `getScreenWidth()/getScreenHeight()`, falls back to
+    `getWidth()/getHeight()`, normalises both to portrait
+    (w = min, h = max), validates positive numbers, else the fallbacks.
+    `load_settings()` migrates a stored 1072x1448 (the pre-universal
+    default) to auto (0,0) after both merges; an explicit size must
+    differ from 1072x1448 to survive. `main.lua getConfig()` now
+    resolves via `config.resolve_screen_size()`.
+  * `render.lua`: new `render.unit(cfg)` = smaller screen side / 1072,
+    clamped to [0.25, 2] (1 at 1072x1448, ~0.56 at 600x800, ~1.31 at
+    1404x1872); fixed gaps and font scales go through `px(n, u)` /
+    `sc(s, u)` in classic, minimal, forecast, compact, daily strip and
+    the frame (6 px at u == 1). The classic 320x240 fallback keeps the
+    absolute `H - 44` footer: scaling that value pushed the footer into
+    the strip's icons (found by the footer-overlap test, fixed before
+    the run).
+  * `Show current settings` already shows the resolved size, no change.
+- Tests: **111 passed, 0 failed** (was 101; +10: 2 config, 2 design,
+  6 universal), Python PNG check passed. New
+  `tests/test_universal.lua` (mocked `device` via `package.loaded`):
+  native portrait wins over current rotation, landscape native is
+  normalised to portrait, rotation-aware getters as fallback, no
+  device / erroring getters / zero sizes fall back, stored 1072x1448
+  migrates to auto while explicit sizes stay, getConfig wiring.
+  `tests/test_design.lua` gained a real-device matrix: 600x800,
+  758x1024, 1072x1448, 1264x1680, 1404x1872 × all 4 designs — no
+  overflow, every element inside the canvas, classic forecast strip
+  fully on screen — plus a scale-growth test (classic temp scale 7 at
+  600x800, 12 at 1072x1448, 16 at 1404x1872). Existing tests updated
+  for the 0,0 defaults (explicit sizes where a concrete size is
+  needed; `test_i18n` no-overflow loop now uses 1072x1448).
+- Sample PNGs rendered and checked visually: classic 600x800 and
+  1404x1872, compact + forecast 600x800, minimal 1072x1448, compact
+  1404x1872 — all clean, no overflow, no clipped values (the compact
+  right-column "18 KM/H W" that looked clipped in the viewer was
+  verified numerically: values end at x = 569, the 31 px right margin).
+  All 12 renders (4 designs × 600x800, 1072x1448, 1404x1872) were sent
+  to Artem in chat and saved to `~/workspace/your_files/screensaver-examples/`.
+  Note: compact leaves the bottom half of tall screens empty — content
+  is dense at the top by design; Artem was offered a vertical stretch.
+- Emulator run 7 (TEST-REPORT-v7.md) VERIFIED on desktop KOReader
+  v2026.07.1, fresh ko-data7: loads cleanly (only the known
+  PluginLoader warning, no crash.log, exit 0). Settings showed
+  `Rozmiar: 600x800` at the default window — correct, because the
+  KOReader SDL window is 600x800 centred in the 1280x800 Xvfb screen
+  (framebuffer log + xdotool geometry prove it; the brief's 800x1280
+  expectation assumed the window was 1280x800). After resizing the
+  window to 1280x800 landscape, settings showed `Rozmiar: 800x1280`
+  — landscape native size portrait-normalised, exactly as specified.
+  Never showed un-normalised 1280x800 or the old 1072x1448 default.
+  Design pick (Minimalny) moved the checkmark, settings showed
+  `Wygląd: Minimalny`, size unchanged. After a clean exit,
+  `settings.reader.lua` has `screen_width = 0, screen_height = 0`
+  (auto) and `design = "minimal"`. Not tested in the emulator: a live
+  Update producing a real weather.png at the detected size (VM proxy
+  blocks KOReader TLS) — the size value in settings is verified, the
+  render at that size is covered by unit tests + sample PNGs.
+- Docs updated: README (Devices bullet, settings.lua example 0/auto,
+  tests 111), docs/api/config.md (0/auto, resolve_screen_size),
+  koreader-adapter.md (screen_size, legacy migration),
+  render.md (render.unit, device-size matrix), main.md (getConfig).
+- Not yet pushed.
+
+## Forecast and compact redesign (2026-12-10, not yet pushed)
+
+- Artem said the 3rd (forecast) and 4th (compact) designs look bad.
+  Both packed all content into the top half and left the bottom ~40%
+  of the screen empty: forecast had an orphaned feels-like line
+  floating under the hero and a small strip in the middle; compact
+  split the details into two columns, which halved their height, and
+  its small strip ended mid-screen. He offered: delete them or fix
+  them — fixed, not deleted.
+- Forecast (new): hero is bigger (icon 28% of width, temp scale 10,
+  condition 4, feels-like 3 directly under the condition, inside the
+  hero block); the 3-day strip is now really the main element (icons
+  160 px, date 4, temps 5, precip 4); detail rows are scale 3,
+  spread over the band between the strip and the footer.
+- Compact (new): hero is bigger (icon 28%, temp scale 11, condition
+  4, feels-like 3 added — it had none); the details are now ONE
+  column of 6 rows (scale 3) spread down the screen; the strip is
+  anchored at the bottom (icons 110 px, date 3, temps 4, precip 3).
+  The two-column detail layout was the flaw — it halved the details'
+  height and created the void.
+- Shared helper `spread_detail_rows(ctx, rows, band_top, band_bottom,
+  scale, max_pitch)` in render.lua: even pitch across the band,
+  capped so a few rows do not stretch absurdly on tall screens,
+  block centred in the band, rows that still do not fit on short
+  screens are dropped (never drawn past the band).
+- Tests: **112 passed, 0 failed** (was 111; +1 new regression test in
+  test_design.lua: forecast/compact content must end in the bottom
+  quarter of the screen at 1072x1448, forecast strip icons bigger
+  than compact's and >= 140 px, compact detail labels share one x).
+  Python PNG check passed. Existing matrix test (5 sizes x 4
+  designs, no overflow, all elements in canvas) still passes.
+- Sample PNGs re-rendered at Kindle size 1072x1448 and checked
+  visually: forecast fills the screen (hero, big strip, details to
+  the footer); compact fills the screen (hero, spread details, strip
+  at the bottom). All 4 designs re-sent to Artem in chat at Kindle
+  size only, per his request.
+- Docs updated: docs/api/render.md (layout_forecast, layout_compact);
+  README test count 111 -> 112.
+- Not yet pushed.
+
+## Forecast grid + compact deleted (2026-12-10, not yet pushed)
+
+- Artem still did not like the 3rd design and told me to delete the
+  4th entirely: forecast becomes a 5-day icon grid — one big "today"
+  plus 4 days below, each taking 1/4 of the width; compact is gone.
+- Forecast (rewritten): header, then today big and centred (icon
+  34% of the width, temperature scale 14, condition 5, feels-like
+  3), then a divider and the 4-day grid anchored at the bottom
+  (date scale 4, icons 140 px, temps scale 4, precip scale 3).
+  The hero is positioned relative to the band between the header and
+  the grid (icon at 30% of the band, temperature at 60%, icon size
+  capped at 45% of the band height), so a short screen cannot push
+  the hero into the grid; the feels-like line is dropped when it
+  would not fit. `daily_strip` gained optional `first, count`
+  arguments — the forecast grid calls it with (2, 4), classic keeps
+  the defaults (1, 3).
+- The forecast now needs 5 daily entries, so `weather.build_url`
+  asks Open-Meteo for `forecast_days=5` (was 3). `parse_response`
+  already takes all returned days, no cap. Classic still draws its
+  3-day strip from the same data.
+- Compact deleted everywhere: `config.DESIGNS`/`VALID_DESIGNS`,
+  `render.layout_compact` + dispatch, `design_compact` from
+  `i18n.UI_KEYS` and from all 31 languages (base + 4 group files),
+  tests, README, docs/api/{config,render,main,i18n,weather} and
+  docs/architecture.md. The Design menu is built from
+  `config.DESIGNS`, so it now shows 3 items automatically. A stored
+  `design = "compact"` from an earlier version is migrated to
+  classic in `koreader_adapter.load_settings` (same place as the
+  screen-size migration), so an upgrade does not break every Update
+  with a bad-config error.
+- Grid-collision fix found while checking the render visually: the
+  4 temp strings ran the full cell width and touched each other
+  ("2°C / -3°C4°C / -1°C"), and the sun's top ray touched the date
+  above it. `daily_strip` now fits every cell text to
+  `col_w - 16 px` (temps shrink to scale 3 in the quarter columns)
+  and the date-to-icon gap grew from 30 to 38 px. New regression
+  test asserts >= 8 px between neighbouring temp cells and between
+  each icon and the date above it.
+- Tests: **114 passed, 0 failed** (was 112; +1 grid-collision test, +1 compact-migration test),
+  Python PNG check passed. Sample weather in test_design.lua now
+  has 5 daily entries; the structural test asserts the forecast grid
+  shows exactly the next 4 days (09.12–12.12) and no detail rows.
+- Sample PNGs re-rendered (3 designs × 1072x1448, plus forecast at
+  600x800 and 1404x1872) and checked visually: the grid is clean,
+  temps separated, sun ray clear of the date. Old compact PNGs
+  removed from ~/workspace/your_files/screensaver-examples/.
+- Not yet pushed.
+
+## Weather icons redrawn (2026-12-10, not yet pushed)
+
+- Artem asked how the icons are rendered (pure-Lua vector shapes,
+  no image files: WMO code -> 9 keys in weather_codes.lua ->
+  render.draw_icon draws circles/lines/rects in black) and then
+  said to fix them.
+- Fixes, all in `render.draw_icon`:
+  * Drizzle and rain are different icons now: drizzle is three short
+    vertical dashes, rain is three long slanted streaks. They used to
+    share one branch and draw identical lines.
+  * Everything scales with `size` now (no fixed pixels): snow dots
+    are r = size/24 (were a fixed r = 4, nearly invisible at 365 px),
+    the storm bolt is built from size/20 and size/9 offsets (were
+    fixed 8/18/38), the sun ray gaps, the fog line spacing and the
+    "?" glyph scale too. Partly's little sun now has rays.
+  * The cloud itself is unchanged (three overlapping circles + base
+    — already fully proportional).
+- Tests: **116 passed, 0 failed** (was 114; +2 in test_render.lua:
+  drizzle vs rain canvases differ and rain's lines are longer;
+  snow-dot and storm-bolt vertical extents grow with size).
+  Python PNG check passed (dark pixel count moved slightly, as
+  expected — the icons changed).
+- Icon catalog re-rendered (icon-catalog.png in
+  ~/workspace/your_files/screensaver-examples/) and checked
+  visually: drizzle/rain distinct, snow dots visible, bolt bigger,
+  partly has rays. All screensaver samples re-rendered with the new
+  icons.
+- Docs updated: docs/api/render.md (draw_icon).
+- Not yet pushed.
+
+## Smaller sun (2026-12-10, not yet pushed)
+
+- Artem: "Słońce może być trochę mniejsze". The sun disc went from
+  radius size/4 (half the icon box wide) to size/5 (40% of the box).
+  The 8 rays still reach near the box edge, so only the black disc
+  shrank, not the whole icon. The little sun in "partly" was left
+  alone (already size/8).
+- New regression test pins it: a point at size/4 from the centre,
+  between two rays, is white now (was inside the old disc); a point
+  inside the new disc is still dark.
+- Tests: **117 passed, 0 failed** (was 116). Python PNG check
+  passed. Sunny minimal + classic samples rendered to check the hero
+  sun visually; catalog and all samples re-rendered.
+- Not yet pushed.
+
+## Short sun rays (2026-12-10, not yet pushed)
+
+- Artem: "Promienie też zmniejsz tak samo jak symbol pomiędzy 25 a C"
+  — shorten the rays too, like the small ° ring next to the digits.
+- The old rays reached r + half - gap from the centre, sticking out
+  past the icon's own bounding box (at hero size the span was ~1.5x
+  the nominal size). Rays are now short stubs of length size/10.
+  The little sun in "partly" was left alone — its rays were already
+  short stubs of the same proportions.
+- New regression test pins it: the ray reaches its tip but is gone
+  before the box edge.
+- Tests: **118 passed, 0 failed** (was 117). Python PNG check
+  passed. Catalog, sunny samples and all standard samples
+  re-rendered and checked visually.
+- Not yet pushed.
+
+## Smaller degree sign (2026-12-10, not yet pushed)
+
+- Artem: "Symbol stopni Celsius jest za duży". The ° glyph in
+  font5x7.lua was a 5x4 ring (10 dark pixels) — as wide as a digit
+  and more than half a digit tall at hero scale. It is now a 3x3
+  ring (8 dark pixels) at the top of the cell, the smallest ring
+  with a visible hole. It shrinks everywhere ° appears (hero
+  temperature, feels-like, strip temps) because it is the font
+  glyph itself; the character cell width is unchanged, so spacing
+  between the digits and C is the same.
+- The ° test in test_render.lua was updated to pin the new exact
+  pattern (8 dark pixels, 3x3 ring, rows 4-7 empty); the pixel
+  checks inside a real "-3°C" string still pass unchanged.
+- Tests: **118 passed, 0 failed** (no count change). Python PNG
+  check passed (dark pixels 83498 -> 82592, as expected — fewer
+  dark pixels from the smaller rings).
+- Docs updated: docs/api/font5x7.md.
+- Sunny minimal/classic samples re-rendered and checked visually:
+  the ° in "25°C" is now a small ring with a visible hole.
+- Not yet pushed.
+
+## Sun rays slightly longer (2026-12-10, not yet pushed)
+
+- Artem: "Trochę zwiększ promienie". Ray length went from size/10
+  to size/8 (at hero size 365 px: 36 -> 45 px) — a small bump, the
+  rays are still short stubs ending well inside the icon box.
+- The ray-length test was updated to the new tip position
+  (r + gap + size/8 = 75 at size 200).
+- Tests: **118 passed, 0 failed** (no count change). Sunny samples
+  and catalog re-rendered and checked visually.
+- Not yet pushed.

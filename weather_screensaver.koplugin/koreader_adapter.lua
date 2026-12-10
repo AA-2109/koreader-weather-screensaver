@@ -11,8 +11,16 @@ Verified against KOReader source (master, Dec 2026):
   * `self.ui.menu:registerToMainMenu(self)` + `addToMainMenu(menu_items)`
     with `sorting_hint` — plugins/hello.koplugin/main.lua.
   * `UIManager:show(InfoMessage:new{text=...})` — hello.koplugin.
-  * `Device.screen:getWidth() / getHeight()` — frontend/ui/screensaver.lua
-    (`local Screen = Device.screen`, `Screen:getWidth()`).
+  * `Device.screen:getScreenWidth() / getScreenHeight()` — the native
+    (rotation-independent) screen size (ffi/framebuffer.lua); `getWidth() /
+    getHeight()` return the same in the *current* rotation. KOReader
+    forces portrait for image screensavers (frontend/ui/screensaver.lua:
+    modeExpectsPortrait() is true for cover/random_image, and show()
+    calls setRotationMode(DEVICE_ROTATED_UPRIGHT) when in landscape),
+    so the image must be portrait in native orientation. Screen:getDPI()
+    exists too, but a pixel-matched PNG needs pixel size, not DPI;
+    KOReader's own scaleBySize() scales by min(w,h)/600, the same
+    proportional idea render.lua uses for its layout scale.
   * `DataStorage:getDataDir()` — used by third-party plugins to locate
     the KOReader data directory.
   * Network gating: `NetworkMgr` is `require("ui/network/manager")`
@@ -24,6 +32,8 @@ Verified against KOReader source (master, Dec 2026):
 --]]--
 
 local adapter = {}
+
+local config = require("config")
 
 local function try_require(name)
     local ok, mod = pcall(require, name)
@@ -64,6 +74,19 @@ function adapter.load_settings(defaults)
             if defaults[k] ~= nil then settings[k] = v end
         end
     end
+    -- A size stored by a pre-universal version is the old Paperwhite 4
+    -- default, not a choice: on any other device it would pin the image
+    -- to the wrong size, so treat it as "auto" (0,0). On a Paperwhite 4
+    -- auto resolves to exactly this size, so nothing changes there. An
+    -- explicit size in settings.lua must differ from the legacy default.
+    if settings.screen_width == config.LEGACY_DEFAULT_WIDTH
+        and settings.screen_height == config.LEGACY_DEFAULT_HEIGHT then
+        settings.screen_width, settings.screen_height = 0, 0
+    end
+    -- The "compact" design was removed in favour of the forecast grid:
+    -- a stored "compact" would fail validation and break every Update
+    -- with a bad-config error, so migrate it to the classic default.
+    if settings.design == "compact" then settings.design = "classic" end
     return settings
 end
 
@@ -75,13 +98,36 @@ function adapter.save_settings(settings)
     return false, "G_reader_settings unavailable"
 end
 
---- Screen size in pixels; falls back to the configured size.
+--- Native screen size in pixels, normalised to portrait; falls back to
+-- the given size when KOReader cannot report one. KOReader forces
+-- portrait for image screensavers (see the header note), so the image
+-- must be portrait in native orientation whatever the current rotation
+-- is: getScreenWidth/getScreenHeight are rotation-independent, while
+-- getWidth/getHeight follow the current rotation — both are normalised
+-- to portrait (w = min, h = max) here.
 function adapter.screen_size(fallback_w, fallback_h)
     local Device = try_require("device")
     if Device and Device.screen then
-        local ok, w = pcall(function() return Device.screen:getWidth() end)
-        local ok2, h = pcall(function() return Device.screen:getHeight() end)
-        if ok and ok2 and w and h then return w, h end
+        local ok, w = pcall(function()
+            return Device.screen:getScreenWidth() end)
+        local ok2, h = pcall(function()
+            return Device.screen:getScreenHeight() end)
+        if ok and ok2 and type(w) == "number" and type(h) == "number"
+            and w > 0 and h > 0 then
+            if w > h then w, h = h, w end
+            return math.floor(w), math.floor(h)
+        end
+        -- Older/alternate Screen implementations only have the
+        -- rotation-aware getters; normalise those the same way.
+        local ok3, w2 = pcall(function()
+            return Device.screen:getWidth() end)
+        local ok4, h2 = pcall(function()
+            return Device.screen:getHeight() end)
+        if ok3 and ok4 and type(w2) == "number" and type(h2) == "number"
+            and w2 > 0 and h2 > 0 then
+            if w2 > h2 then w2, h2 = h2, w2 end
+            return math.floor(w2), math.floor(h2)
+        end
     end
     return fallback_w, fallback_h
 end
