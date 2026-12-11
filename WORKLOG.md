@@ -984,3 +984,33 @@ light snow), both fixed locally (not pushed):
   docs/screenshots on GitHub, Add file -> Upload files, drop the PNGs from
   ~/workspace/your_files/screenshots-upload/.
 - Tests re-run before pushing: 128 passed, 0 failed.
+
+## README screenshots point at docs/screenshots (2026-12-11, pushed in 0c2eaccd)
+
+- Artem uploaded the 8 screenshot PNGs to docs/screenshots/ via the web UI
+  (commit d7c0efde "Add files via upload", 2026-12-11). Verified in the repo:
+  all 8 files present, sizes matching the local copies byte-for-byte sizes
+  (menu-submenu 45,583; sample 17,184; each language sample 1,553,887).
+- README Screenshots section updated: the sample image now uses
+  docs/screenshots/sample-screensaver.png (replacing Artem's
+  user-attachments link), the six language samples are linked from
+  docs/screenshots/, and the menu-submenu image is back (its file now
+  exists in the repo — the broken link Artem removed earlier is fixed by
+  the upload, not by reintroducing a dead path).
+- Tests re-run before pushing: 128 passed, 0 failed. Head before push was
+  d7c0efde, matching the sync record.
+
+## Release v0.1 rebuilt (2026-12-11, not yet created on GitHub)
+
+- Artem asked to prepare the release again. The earlier v0.1 zip (built from
+  a702d7d) was stale: font5x7.lua gained native Cyrillic glyphs since then.
+- Rebuilt from current main (0c2eaccd, tests 128/0, Python PNG check passed):
+  ~/workspace/your_files/koreader-release-v0.1/weather_screensaver.koplugin-v0.1.zip
+  (20 Lua files, top-level folder weather_screensaver.koplugin only, 74,038 bytes).
+  MD5 582a4dbde56ec0e87087a8f3ad8eee2d,
+  SHA256 f76392196be4d7192ca954c72e2999fccd3862dcab0a073754b8dd56a28bd4f1.
+  Both checksum files regenerated and self-verified OK; zip integrity verified;
+  all 20 files byte-identical to the plugin on disk.
+- Release details for Artem (he creates it himself; no password asked):
+  tag v0.1, target main @ 0c2eaccd, title v0.1, assets: the zip + SHA256SUMS.txt
+  + MD5SUMS.txt.
