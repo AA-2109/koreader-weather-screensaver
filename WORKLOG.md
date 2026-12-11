@@ -972,4 +972,4 @@ light snow), both fixed locally (not pushed):
   Saved to ~/workspace/your_files/screensaver-examples/ (screensaver-{uk,bg,mk}-cyr.png)
   and to ~/workspace/your_files/screenshots-upload/ as screensaver-{uk,bg,mk}.png.
 - Docs updated: docs/api/font5x7.md, README language note, docs/api/i18n.md.
-- Pushed in 2026-12-11 (see push record below).
+- Pushed 2026-12-11 in b1385286 ("Add native Cyrillic glyphs to the bitmap font (128 passed)", 64 files, verified head).
