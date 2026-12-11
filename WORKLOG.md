@@ -927,3 +927,24 @@ light snow), both fixed locally (not pushed):
   the release object itself cannot be created through the API tools — the zip,
   checksums and release notes are prepared here, and the release is created in
   the GitHub web UI (or via a browser task once logged in).
+
+- Release v0.2.0 prepared 2026-12-11: README status bumped to v0.2.0 and pushed in
+  2da8e6bb ("Bump version to v0.2.0 for release (122 passed)", verified head).
+  Zip built from the pushed tree: ~/workspace/your_files/koreader-weather-screensaver-v0.2.0.zip
+  (61 files, 224,014 bytes; plugin + README + LICENSE + docs text + tests + CI workflow;
+  no emulator-test, no screenshot PNGs; integrity verified with testzip).
+  MD5 cf078c53552ea059a856ebda744f3ec2,
+  SHA256 18fbd51bc2d5f35905e0b3983787c5d23b18d1d6ed669c4d542385ea8f8aea0c.
+  Release notes: ~/workspace/your_files/RELEASE-NOTES-v0.2.0.md.
+  The GitHub release object itself was NOT created: the GitHub MCP catalog has no
+  create_release tool (only read-only get_latest_release / get_release_by_tag /
+  list_releases), so it must be created in the GitHub web UI (tag v0.2.0, target main
+  @ 2da8e6bb, attach the zip) or via a browser task once logged in.
+
+- Correction 2026-12-11: the "Release v0.2.0" section above was premature — Artem's
+  release is v0.1 (tag v0.1, target main @ a702d7d, plugin-only zip + checksum files,
+  prepared earlier in ~/workspace/your_files/koreader-release-v0.1/, release to be
+  created by Artem himself). The v0.2.0 README status bump was reverted to v0.1 and
+  the stray v0.2.0 zip/release-notes files were removed. The v0.1 zip was re-verified
+  after the revert: checksums still OK, all 20 plugin files byte-identical to the
+  current plugin on disk.
