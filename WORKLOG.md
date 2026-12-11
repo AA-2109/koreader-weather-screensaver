@@ -1155,7 +1155,72 @@ light snow), both fixed locally (not pushed):
   default), the "Every hour" pick + persistence across restart
   (`auto_update_interval = 1` in settings.reader.lua), the settings display
   in both modes (next update +1h in interval mode, today 10:00 in daily mode;
-  "Update time:" correctly hidden in interval mode), and no load errors or
-  crashes. No bug found in the interval feature. The scheduled silent-attempt
-  check (10:00 daily timer) was still pending when the report was written;
-  see emulator-test/TEST-REPORT-v8.md.
+  "Update time:" correctly hidden in interval mode), the scheduled silent
+  attempt at 10:00 (no popup, no crash, no weather.png, last_auto_update
+  still 0 — with the caveat that the plugin has no logger calls, so the log
+  cannot positively prove the timer fired), and no load errors.
+  **Run 8 also found a critical bug: saving a valid time in
+  "Update time…" crashed KOReader** (`main.lua:290: bad argument #3 to
+  'format_time' (number expected, got nil)`). The dialog callback captured
+  only the hour from `parse_time` (`local hour = ...`) and passed an
+  undeclared `minute` (nil) to `format_time`. Run 6 missed it because it
+  only tested the bad-time rejection ("25:00"), which exits before
+  `format_time`. The bug is in the time dialog, which the interval change
+  did not rewrite — most likely present since auto-update (c0887fd5).
+  Fixed in the "Update time crash" entry below; the v1.0 package was
+  rebuilt from the fixed code. See emulator-test/TEST-REPORT-v8.md.
+
+## Release v1.0 (2026-12-11, not yet created on GitHub)
+
+- Artem said the plugin is pretty much done and asked to prepare release 1.0.
+- README status bumped v0.3 -> v1.0 and pushed in 7ac2257c ("Bump version
+  to v1.0 for release (134 passed)", verified head; tests 134/0 + Python
+  PNG check before pushing; head before push was edf1c906). Also fixed two
+  stale "128 Lua tests" references to 134 (README Tests section,
+  docs/development.md) in the same commit, and updated the interval-schedule
+  WORKLOG entry with the run 8 emulator results.
+- Emulator run 8 (report in emulator-test/TEST-REPORT-v8.md): schedule
+  submenu, interval pick + persistence, settings display in both modes all
+  verified; no load errors, no crashes, no bug found in the interval feature.
+  The 10:00 daily-timer silent-attempt check was still pending when the
+  report was written (session 3 was idle-waiting for the timer).
+- Release package built as v1.0 in ~/workspace/your_files/koreader-release-v1.0/:
+  weather_screensaver.koplugin-v1.0.zip (20 Lua files, top-level folder
+  weather_screensaver.koplugin only, 79,069 bytes). First zip attempt stored
+  bare filenames (wrong cwd); rebuilt from the project root so the top-level
+  folder is correct, verified by unzip -l.
+  MD5 21165e178ed788d7cd0ccfd214c08ccc,
+  SHA256 1b11b15fe36b6a97f9e2ac879cd519b9f06a14dccb668b672ffb2f9f099e6b22.
+  Both checksum files self-verified OK; zip integrity verified; all 20 files
+  byte-identical to the plugin on disk. A RELEASE_NOTES.md draft is in the
+  same folder for pasting into the GitHub release.
+- The superseded v0.3 release files were NOT trashed this time (v0.3 was
+  never created on GitHub either; the v1.0 package supersedes it).
+- Release details for Artem (he creates it himself; no password asked):
+  tag v1.0, target main @ 7ac2257c, title v1.0, assets: the zip + SHA256SUMS.txt
+  + MD5SUMS.txt.
+
+## Update time crash fix (2026-12-11, pushed in <SHA>)
+
+- Emulator run 8 found a critical bug in the pushed v1.0 code: saving a
+  valid time in "Update time…" crashed KOReader (black screen,
+  `main.lua:290: bad argument #3 to 'format_time' (number expected,
+  got nil)`). Root cause: the dialog Save callback did
+  `local hour = autoupdate.parse_time(text)` — capturing only the first
+  return value — and `minute` was never declared in that scope, so
+  `format_time(hour, minute)` got nil. Only bad times ("25:00") were ever
+  tested before (run 6), and those exit before `format_time`.
+- Fix: new `autoupdate.normalize_time(text)` returning a single canonical
+  "HH:MM" string (or nil + error); the dialog callback now uses it, so the
+  (hour, minute) pair cannot be split by a caller. Same trap fixed in
+  `next_update_at`, which captured `local hour, minute, err` and returned
+  a nil error on bad input (error is the 2nd return, not the 3rd).
+- Tests: 2 new tests in test_autoupdate.lua (normalize_time valid/bad,
+  next_update_at returns the parse error). Suite: 136 passed, 0 failed
+  (was 134). Python PNG check passed. docs/api/autoupdate.md documents
+  normalize_time and the crash.
+- The v1.0 release package was rebuilt from the fixed code (new zip +
+  checksums below); the v1.0 release on GitHub must be created from the
+  fixed head, not 7ac2257c.
+- Emulator run 9 re-verified the time dialog with a valid time before the
+  release: see emulator-test/TEST-REPORT-v9.md.

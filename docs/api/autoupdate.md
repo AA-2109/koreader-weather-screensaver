@@ -68,6 +68,10 @@ failure returns `nil` plus the error string
 on failure the error is the **second** return, not the third — code
 that writes `local _, _, err = parse_time(...)` silently loses it
 (this exact mistake once made `config.validate` reject every config).
+The sibling mistake — capturing only the hour (`local hour =
+parse_time(text)`) and passing a nil minute to `format_time` — crashed
+KOReader when saving a valid time in the "Update time…" dialog
+(emulator run 8). UI code should use `normalize_time` instead.
 
 ### `autoupdate.format_time(hour, minute)`
 
@@ -76,7 +80,21 @@ autoupdate.format_time(hour, minute) --> string
 ```
 
 Format hour/minute back to `"HH:MM"`, zero-padded: `format_time(9, 5)`
-is `"09:05"`.
+is `"09:05"`. Both arguments are required — passing a nil minute
+throws (`string.format` gets nil), which is what crashed the
+"Update time…" dialog before `normalize_time` existed.
+
+### `autoupdate.normalize_time(text)`
+
+```lua
+autoupdate.normalize_time(text) --> "HH:MM" | nil, err
+```
+
+Parse user-entered time text and return the canonical `"HH:MM"`
+string (`"9:5"` becomes `"09:05"`), or `nil` plus the parse error on
+bad input. This is the only parse entry point UI code should call:
+it returns a single string, so a caller cannot split the
+`(hour, minute)` pair and drop the minute.
 
 ### `autoupdate.seconds_until_next(hour, minute, now_ts)`
 

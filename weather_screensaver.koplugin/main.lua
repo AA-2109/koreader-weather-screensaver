@@ -273,10 +273,10 @@ function WeatherScreensaver:setAutoUpdateTimeDialog()
                     callback = function()
                         local text = dialog:getInputText()
                         UIManager:close(dialog)
-                        -- parse_time returns hour, minute on success,
-                        -- nil + error message on failure.
-                        local hour = autoupdate.parse_time(text)
-                        if not hour then
+                        -- normalize_time returns the canonical "HH:MM"
+                        -- string, or nil + error on bad input.
+                        local stored_time = autoupdate.normalize_time(text)
+                        if not stored_time then
                             -- auto_update_time_bad already contains the
                             -- full instruction; appending the raw
                             -- parse_time error would repeat it.
@@ -286,8 +286,7 @@ function WeatherScreensaver:setAutoUpdateTimeDialog()
                         end
                         local stored =
                             koreader_adapter.load_settings(config.DEFAULTS)
-                        stored.auto_update_time =
-                            autoupdate.format_time(hour, minute)
+                        stored.auto_update_time = stored_time
                         local new_cfg, errs = config.from_user(stored)
                         if not new_cfg then
                             koreader_adapter.show_message(

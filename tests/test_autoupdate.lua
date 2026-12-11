@@ -37,6 +37,21 @@ run("autoupdate: format_time zero-pads", function()
     assert_eq(autoupdate.format_time(23, 59), "23:59")
 end)
 
+run("autoupdate: normalize_time returns canonical HH:MM (run 8 crash)", function()
+    -- Regression: the "Update time…" dialog used to capture only the
+    -- hour from parse_time and pass a nil minute to format_time,
+    -- crashing KOReader on any valid time. normalize_time returns a
+    -- single string, so the pair cannot be split by a caller.
+    assert_eq(autoupdate.normalize_time("10:00"), "10:00")
+    assert_eq(autoupdate.normalize_time("9:5"), "09:05")
+    assert_eq(autoupdate.normalize_time(" 23:59 "), "23:59")
+    local bad, err = autoupdate.normalize_time("25:00")
+    assert_nil(bad)
+    assert_not_nil(err)
+    assert_nil(autoupdate.normalize_time("abc"))
+    assert_nil(autoupdate.normalize_time(nil))
+end)
+
 run("autoupdate: seconds_until_next today when time is ahead", function()
     assert_eq(autoupdate.seconds_until_next(10, 0, NOW_0900), 3600)
     assert_eq(autoupdate.seconds_until_next(9, 30, NOW_0900), 1800)
@@ -58,6 +73,12 @@ run("autoupdate: next_update_at returns tomorrow after the time", function()
     assert_eq(t.hour, 10)
     assert_eq(t.min, 0)
     assert_nil(autoupdate.next_update_at("99:99", NOW_0900))
+end)
+
+run("autoupdate: next_update_at returns the parse error on bad time", function()
+    local next_ts, err = autoupdate.next_update_at("99:99", NOW_0900)
+    assert_nil(next_ts)
+    assert_not_nil(err)
 end)
 
 run("autoupdate: should_update respects the minimum interval", function()

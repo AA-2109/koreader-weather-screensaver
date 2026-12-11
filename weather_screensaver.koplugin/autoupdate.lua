@@ -90,6 +90,20 @@ function autoupdate.format_time(hour, minute)
     return string.format("%02d:%02d", hour, minute)
 end
 
+--- Normalize user-entered time text to canonical "HH:MM" ("9:5" -> "09:05").
+-- Returns the canonical string, or nil + the parse error on bad input.
+-- A single return value on purpose: callers must not split parse_time's
+-- (hour, minute) pair across two captures — the "Update time…" dialog
+-- used to capture only the hour and pass a nil minute to format_time,
+-- crashing KOReader on any valid time (emulator run 8).
+function autoupdate.normalize_time(text)
+    local hour, minute = autoupdate.parse_time(text)
+    if not hour then
+        return nil, minute -- parse_time's 2nd return is the error message
+    end
+    return autoupdate.format_time(hour, minute)
+end
+
 --- Seconds from `now_ts` until the next occurrence of (hour, minute).
 -- If that time today is already past (or right now), the next
 -- occurrence is tomorrow — never 0, never negative.
@@ -110,8 +124,10 @@ end
 --- Unix timestamp of the next occurrence of "HH:MM" after `now_ts`.
 -- @return timestamp | nil, error
 function autoupdate.next_update_at(time_text, now_ts)
-    local hour, minute, err = autoupdate.parse_time(time_text)
-    if not hour then return nil, err end
+    -- parse_time returns (nil, error) on failure, so the 2nd value
+    -- is the error message when hour is nil.
+    local hour, minute = autoupdate.parse_time(time_text)
+    if not hour then return nil, minute end
     now_ts = now_ts or os.time()
     return now_ts + autoupdate.seconds_until_next(hour, minute, now_ts)
 end
