@@ -1115,7 +1115,7 @@ light snow), both fixed locally (not pushed):
   Upload it first, then add the line.
 - Tests re-run after the edits: 128 passed, 0 failed.
 
-## Auto-update interval schedules (2026-12-11, NOT yet pushed)
+## Auto-update interval schedules (2026-12-11, pushed in edf1c906)
 
 - Artem asked for an auto-update schedule toggle: every 1 hour or every
   24 hours, trying Wi-Fi and failing silently (keeping the old weather)
@@ -1151,6 +1151,11 @@ light snow), both fixed locally (not pushed):
   maybeAutoUpdate / setAutoUpdateInterval + the previously missing
   Auto-update… row in the menu table), plus 5 stale "31 supported"
   references fixed to 32 (config.md, weather-codes.md, font5x7.md).
-- Emulator run 8 (verification of the schedule submenu, interval pick
-  + persistence, settings display, silent skip with no Wi-Fi) was
-  delegated to a subagent; report pending in emulator-test/TEST-REPORT-v8.md.
+- Emulator run 8 verified the schedule submenu (5 items, Daily checked by
+  default), the "Every hour" pick + persistence across restart
+  (`auto_update_interval = 1` in settings.reader.lua), the settings display
+  in both modes (next update +1h in interval mode, today 10:00 in daily mode;
+  "Update time:" correctly hidden in interval mode), and no load errors or
+  crashes. No bug found in the interval feature. The scheduled silent-attempt
+  check (10:00 daily timer) was still pending when the report was written;
+  see emulator-test/TEST-REPORT-v8.md.
