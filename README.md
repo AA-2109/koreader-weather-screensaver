@@ -251,7 +251,7 @@ weather_screensaver.koplugin/
 ├── i18n_west.lua        # translations: de, fr, es, pt, it, nl, ga
 ├── i18n_north.lua       # translations: da, sv, fi, nb, is, et, lv, lt
 ├── i18n_central.lua     # translations: cs, sk, hu, ro, hr, sl, sq, bs, sr
-├── i18n_east.lua        # translations: el, bg, mk, uk, mt
+├── i18n_east.lua        # translations: be, el, bg, mk, uk, mt
 ├── config.lua           # defaults + validation (pure Lua)
 ├── weather.lua          # Open-Meteo URL + response parsing (pure Lua)
 ├── weather_codes.lua    # WMO code → description/icon, 32 languages (pure Lua)
@@ -275,7 +275,7 @@ tests/
 ## Tests
 
 ```sh
-lua5.4 tests/run_tests.lua        # 122 Lua tests, must all pass
+lua5.4 tests/run_tests.lua        # 128 Lua tests, must all pass
 python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 ```
 

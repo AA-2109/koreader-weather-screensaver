@@ -1069,3 +1069,48 @@ light snow), both fixed locally (not pushed):
   Both checksum files regenerated and self-verified OK; zip integrity
   verified; all 20 files byte-identical to the plugin on disk.
 - Release target is now main @ 2f6b6e6f (was 259ca6a6).
+
+## Release v0.3 (2026-12-11, not yet created on GitHub)
+
+- Artem corrected the version again: the release is v0.3, not v0.2.
+- README status bumped v0.2 -> v0.3 and pushed in 1e0675f9 ("Bump version
+  to v0.3 for release (128 passed)", verified head; tests 128/0 before
+  pushing; head before push was 2f6b6e6f).
+- Release package built as v0.3 in ~/workspace/your_files/koreader-release-v0.3/:
+  weather_screensaver.koplugin-v0.3.zip (20 Lua files, top-level folder
+  weather_screensaver.koplugin only, 75,201 bytes). The plugin code is
+  unchanged since the rebuilt v0.2 zip, so the checksums are identical:
+  MD5 bf092e966d16267133a149f6cc02bb5e,
+  SHA256 a8fef62657addd389573c66a17255e20e1eaef824f7be38bd1b0bb6cf592fdb5.
+  Both checksum files regenerated (with the v0.3 filename) and self-verified
+  OK; zip integrity verified; all 20 files byte-identical to the plugin on
+  disk.
+- The superseded v0.2 release files were trashed (recoverable).
+- Release details for Artem (he creates it himself; no password asked):
+  tag v0.3, target main @ 1e0675f9, title v0.3, assets: the zip + SHA256SUMS.txt
+  + MD5SUMS.txt.
+
+## README/docs brought current (2026-12-11, NOT yet pushed)
+
+- Artem asked to update the README and docs to include the latest changes.
+  Audit found these stale bits and fixed them:
+  - Test count 122 -> 128 in README.md (Tests section) and
+    docs/development.md (Running the tests).
+  - README project tree: i18n_east.lua now lists be.
+  - docs/api/i18n.md group-file table: i18n_east.lua now lists be
+    Belarusian (Cyrillic).
+  - docs/development.md "Adding a language" step 3 was pre-Cyrillic
+    (said to add letters to TRANSLIT only): now says Cyrillic needs a
+    real GLYPHS entry + lower_map + TRANSLIT fallback, Greek still
+    transliterates, and to render a sample PNG in the new language.
+- Already current from the Belarusian work, verified by sweep (no stale
+  "31 languages", v0.1/v0.2 or uk/bg/mk-without-be left): README Language
+  section and code list (32, incl. be), Limitations note (Cyrillic has
+  real glyphs), i18n.lua/config.lua counts, docs/api/i18n.md (32 codes),
+  main.md, weather.md, font5x7.md, weather_codes.lua, README status v0.3.
+- NOT changed: the README Screenshots section still lists 6 language
+  samples — the Belarusian PNG (screensaver-be.png) is in
+  ~/workspace/your_files/screenshots-upload/ but has NOT been uploaded to
+  docs/screenshots/ on GitHub yet, so linking it would be a broken link.
+  Upload it first, then add the line.
+- Tests re-run after the edits: 128 passed, 0 failed.

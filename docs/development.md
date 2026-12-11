@@ -4,7 +4,7 @@
 
 ```sh
 # from the project root
-lua5.4 tests/run_tests.lua        # 122 Lua tests, must all pass
+lua5.4 tests/run_tests.lua        # 128 Lua tests, must all pass
 python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 ```
 
@@ -107,12 +107,17 @@ verified on a real Kindle.
    `codes` (every code in `i18n.CODES` plus `unknown`). Copy an
    existing language's block as a template; the English source strings
    are in `i18n.lua`.
-3. If the language uses a non-Latin script, add its letters to the
-   `TRANSLIT` table in `font5x7.lua` so the screensaver can render it
-   (see [font5x7](api/font5x7.md)).
+3. If the language uses a non-Latin script, check the font: Cyrillic
+   letters need a real 5×7 glyph in the `GLYPHS` table in `font5x7.lua`
+   (drawn for the grid; lowercase maps to it via `lower_map`), plus a
+   `TRANSLIT` fallback entry. Greek has no glyphs and is still
+   transliterated to Latin (see [font5x7](api/font5x7.md)). A missing
+   glyph renders as `?` — the Cyrillic tests in `test_cyrillic.lua`
+   catch it.
 4. Run the tests — `test_i18n.lua` checks every language for every
    key, and the layout test checks no-overflow for every language ×
-   every WMO code. A missing key fails the suite.
+   every WMO code. A missing key fails the suite. Render a sample PNG
+   in the new language and check it visually before claiming it works.
 
 ## Adding a design
 
