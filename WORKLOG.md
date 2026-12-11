@@ -948,3 +948,28 @@ light snow), both fixed locally (not pushed):
   the stray v0.2.0 zip/release-notes files were removed. The v0.1 zip was re-verified
   after the revert: checksums still OK, all 20 plugin files byte-identical to the
   current plugin on disk.
+
+## Native Cyrillic support in the bitmap font (2026-12-11, not yet pushed)
+
+- Artem asked to add Cyrillic support ("add support for Cyrillic, come on") —
+  Ukrainian was rendering transliterated ("NEVELIKIY SNIG") instead of native.
+- font5x7.lua gained native 5x7 glyphs for the full Cyrillic alphabet used by
+  uk / bg / mk (upper- and lowercase; homoglyphs А В Е К М Н О Р С Т Х У І Ј
+  reuse the Latin bitmaps, the rest — Б Г Ґ Д Є Ж З И Й Ї Л Љ П Ф Ц Ч Ш Щ Ъ Ы
+  Ь Э Ю Я Ѓ Ѕ Њ Ќ Џ — are drawn for the grid). Lowercase maps to uppercase via
+  glyph_for (Lua string.upper is ASCII-only). New font.has_glyph(char) helper
+  for tests. font.transliterate now keeps anything glyph_for can draw, so
+  Cyrillic passes through unchanged and only Greek still romanises; the
+  Cyrillic TRANSLIT entries are dormant fallback. Each Cyrillic letter now
+  counts as 1 character of width (Щ was 4 as "SHCH").
+- Tests: new tests/test_cyrillic.lua (6 tests: every upper/lowercase letter has
+  a glyph, transliteration keeps Cyrillic, 1:1 width, Greek still romanised,
+  no overflow for uk/bg/mk x every WMO code) + the i18n transliteration test
+  updated ("Ясно" stays "Ясно"). Suite: 128 passed, 0 failed (was 122).
+- Verified visually: uk ("НЕВЕЛИКИЙ СНІГ", "ВІДЧУВАЄТЬСЯ ЯК -7°C"),
+  bg ("СЛАБ СНЕГОВАЛЕЖ", "УСЕЩА СЕ -7°C") and mk ("СЛАБ СНЕГ",
+  "СЕ ЧУВСТВУВА КАКО -7°C") samples at 1072x1448, no overflow, no "?" glyphs.
+  Saved to ~/workspace/your_files/screensaver-examples/ (screensaver-{uk,bg,mk}-cyr.png)
+  and to ~/workspace/your_files/screenshots-upload/ as screensaver-{uk,bg,mk}.png.
+- Docs updated: docs/api/font5x7.md, README language note, docs/api/i18n.md.
+- Pushed in 2026-12-11 (see push record below).

@@ -99,8 +99,9 @@ menu: ≡ → Tools → Weather Screensaver → **Language…**, pick a language
 time you open it, and to the screensaver on the next Update.
 
 Note on the screensaver text: the 5×7 bitmap font has no glyphs for
-accents, Greek or Cyrillic, so those are transliterated on the image
-(é → E, ü → U, Θ → TH, Ж → ZH) instead of showing “?”. Menus and
+accents or Greek, so those are transliterated on the image
+(é → E, ü → U, Θ → TH) instead of showing “?”. Cyrillic
+(Ukrainian, Bulgarian, Macedonian) has native glyphs in the font. Menus and
 dialogs use KOReader's own font and show the native script. Polish
 letters keep their proper glyphs.
 
@@ -275,7 +276,7 @@ longest Polish descriptions, and at 320×240 — for every design, in every
 language, for every WMO code), designs (all three layouts render and
 differ structurally), localisation (every language has every UI string,
 label and weather description; English fallback; font transliteration
-of diacritics, Greek and Cyrillic), config defaults + validation,
+of diacritics and Greek, native Cyrillic glyphs), config defaults + validation,
 atomic output (write / overwrite / failed write preserves
 the last good image), and the update flow (network failure, HTTP 500,
 malformed JSON and missing fields all write nothing), and automatic
@@ -289,7 +290,7 @@ CI (`.github/workflows/test.yml`) runs both commands on every push/PR.
 ## Limitations
 
 - Bitmap font: blocky, non-antialiased; ASCII + Polish letters + ° have
-  real glyphs, other accented/Greek/Cyrillic letters are transliterated
+  real glyphs, other accented/Greek letters are transliterated
   to Latin on the image (see [Language](#language)). Lowercase letters
   reuse the uppercase glyphs.
 - PNGs use DEFLATE *stored* (uncompressed) blocks, so files are large

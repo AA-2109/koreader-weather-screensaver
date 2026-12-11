@@ -2,7 +2,7 @@
 
 `font5x7.lua` is a self-contained bitmap font for drawing text onto a grayscale canvas (the kind `render.new_canvas` builds). Each glyph is 7 rows of 5 pixels (`"#"` = on, `"."` = off). It exists because rendering to a *PNG file* needs per-pixel drawing: KOReader's text widgets render to the screen's Blitbuffer, and there is no verified public API to save a Blitbuffer as PNG. A built-in bitmap font keeps the renderer self-contained and unit-testable off-device — at the cost of blocky, non-antialiased, all-caps glyphs.
 
-The font covers ASCII, the Polish letters (Ą Ć Ę Ł Ń Ó Ś Ź Ż, upper- and lowercase) and the degree sign `°`. Everything else is handled by transliteration (see `font.transliterate`): Latin diacritics lose the accent, Greek and Cyrillic are romanised, and anything still unknown draws as `?`.
+The font covers ASCII, the Polish letters (Ą Ć Ę Ł Ń Ó Ś Ź Ż, upper- and lowercase), the Cyrillic alphabet (Ukrainian, Bulgarian, Macedonian, upper- and lowercase) and the degree sign `°`. Everything else is handled by transliteration (see `font.transliterate`): Latin diacritics lose the accent, Greek is romanised, and anything still unknown draws as `?`.
 
 ## Dependencies
 
@@ -63,7 +63,7 @@ font.transliterate(text) --> string
 
 1. **Kept as-is:** any character that has a glyph (ASCII, Polish letters, `°`, punctuation), and lowercase Polish letters (`ą ć ę ł ń ó ś ź ż`, which `glyph_for` maps to their uppercase glyph).
 2. **Kept as-is:** ASCII lowercase letters (`a`–`z`), which `glyph_for` uppercases at draw time.
-3. **Transliterated:** characters in the `TRANSLIT` table — Latin diacritics lose the accent (`é` → `E`, `ü` → `U`, `ñ` → `N`, `ß` → `SS`, `æ` → `AE`, `œ` → `OE`), Greek is romanised (`Θ` → `TH`, `Χ` → `CH`, `Ψ` → `PS`, `Ω` → `O`), Cyrillic is romanised (`Ж` → `ZH`, `Щ` → `SHCH`, `Ю` → `YU`, `Я` → `YA`, Ukrainian `Ї` → `YI`, `Є` → `YE`, Macedonian `Ѓ` → `GJ`, `Џ` → `DZH`). A transliteration can be more than one letter (`Щ` → `SHCH`), so the result can be longer than the input.
+3. **Transliterated:** characters in the `TRANSLIT` table — Latin diacritics lose the accent (`é` → `E`, `ü` → `U`, `ñ` → `N`, `ß` → `SS`, `æ` → `AE`, `œ` → `OE`), Greek is romanised (`Θ` → `TH`, `Χ` → `CH`, `Ψ` → `PS`, `Ω` → `O`). A transliteration can be more than one letter (`Щ` used to become `SHCH` before Cyrillic got native glyphs), so the result can be longer than the input.
 4. **Kept as-is (draws as `?`):** anything else — it falls through to `glyph_for`, which returns the `?` glyph.
 
 Note the output is effectively uppercase Latin (plus untouched Polish letters): the font is all-caps, so `transliterate` does not try to preserve case.
@@ -78,7 +78,7 @@ assert(font.transliterate("Zürich") == "ZUrich")
 assert(font.transliterate("Łódź") == "Łódź")       -- Polish glyphs kept
 assert(font.transliterate("Bezchmurnie") == "Bezchmurnie")
 assert(font.transliterate("Καθαρός") == "KATHAROS") -- Greek romanised
-assert(font.transliterate("Ясно") == "YASNO")       -- Cyrillic romanised
+assert(font.transliterate("Ясно") == "Ясно")       -- Cyrillic kept native
 assert(font.transliterate("São Paulo") == "SAo Paulo")
 ```
 
@@ -93,7 +93,7 @@ font.text_width(text, scale) --> number  -- width in pixels
 | `text` | string | Text to measure | Any string |
 | `scale` | number | Integer scale factor (optional) | Integer `>= 1`; defaults to `1` |
 
-**Returns:** the width in pixels the text will occupy when drawn at that scale: `n * (CHAR_W * scale + SPACING * scale) - SPACING * scale`, where `n` is the number of characters *after transliteration* (so a `Щ` counts as 4 characters, `SHCH`). An empty string returns `0`.
+**Returns:** the width in pixels the text will occupy when drawn at that scale: `n * (CHAR_W * scale + SPACING * scale) - SPACING * scale`, where `n` is the number of characters *after transliteration* (Greek still expands: `Θ` counts as 2, `TH`; Cyrillic counts 1:1 since it has native glyphs). An empty string returns `0`.
 
 **Errors / edge cases:** no validation — a `scale` of `0` returns `0` for any text (each character contributes `0` pixels and the trailing spacing is `0`), and a negative scale returns a negative width. Callers must pass `scale >= 1`; `render.lua`'s `fit_text` only ever calls it with `scale >= 1`. A `nil` text raises an error (inside `font.chars`, via `string.byte`).
 
@@ -181,7 +181,7 @@ Returns the glyph for one UTF-8 character: an exact `GLYPHS` hit; a lowercase Po
 
 ### `TRANSLIT` — the transliteration table
 
-A table keyed by a single UTF-8 character to its Latin replacement string (1–4 letters, or `""` for the Cyrillic hard sign `Ъ`/`ъ`, which is dropped). It covers Latin diacritics (upper- and lowercase), Greek (upper-, lowercase and accented forms), and Cyrillic (Russian-style letters plus Ukrainian `Ї Є Ґ І` and Macedonian `Ѓ Ѕ Ќ Џ`). It is only consulted by `font.transliterate` for characters that have no glyph and are not ASCII lowercase.
+A table keyed by a single UTF-8 character to its Latin replacement string (1–4 letters, or `""` for the Cyrillic hard sign `Ъ`/`ъ`, which is dropped). It covers Latin diacritics (upper- and lowercase), Greek (upper-, lowercase and accented forms), and Cyrillic (Russian-style letters plus Ukrainian `Ї Є Ґ І` and Macedonian `Ѓ Ѕ Ќ Џ`). It is only consulted by `font.transliterate` for characters that have no glyph and are not ASCII lowercase. Its Cyrillic entries are now dormant — Cyrillic has native glyphs, so `transliterate` keeps those characters and never consults the table for them; they stay as a fallback if a glyph is ever removed.
 
 ## Examples
 
@@ -235,7 +235,7 @@ assert(font.transliterate("Łódź") == "Łódź")
 
 - **All-caps look.** Lowercase letters reuse the uppercase glyph, so `font.draw(canvas, "hello", ...)` renders as `HELLO`. This is a deliberate property of the font, not a bug — the screensaver is designed around it.
 - **Blocky, non-antialiased.** Glyphs are hard 5×7 bitmaps scaled by integer factors. There is no anti-aliasing and no fractional scaling; scale 3 text is exactly 3× the pixels of scale 1.
-- **Polish glyphs are real; everything else is transliterated.** `Ą Ć Ę Ł Ń Ó Ś Ź Ż` (and lowercase) have dedicated glyphs and are never transliterated. Other diacritics, Greek and Cyrillic are romanised by `font.transliterate` before drawing, so French `Prévisions` becomes `PREVISIONS` and Ukrainian `Ясно` becomes `YASNO` on the image. Menus and dialogs are not affected — they use KOReader's own font and show native script.
+- **Polish and Cyrillic glyphs are real; the rest is transliterated.** `Ą Ć Ę Ł Ń Ó Ś Ź Ż` (and lowercase) and the Cyrillic alphabet (Ukrainian, Bulgarian, Macedonian, upper- and lowercase) have dedicated glyphs and are never transliterated. Other diacritics and Greek are romanised by `font.transliterate` before drawing, so French `Prévisions` becomes `PREVISIONS` and Greek `Καθαρός` becomes `KATHAROS` on the image, while Ukrainian `Ясно` stays `Ясно`. Menus and dialogs are not affected — they use KOReader's own font and show native script.
 - **Unknown characters become `?`.** If a character is in none of the tables (e.g. an emoji, CJK, Arabic), `glyph_for` draws the `?` glyph. `font.transliterate` cannot help with scripts it does not cover; if a new language needs one, extend `TRANSLIT` (or add glyphs to `GLYPHS`).
 - **No wrapping, no clipping, no validation.** `font.draw` draws one line starting at `(x, y)`; it never wraps, and it trusts the canvas to clip. `scale` and `color` are not validated — pass `scale >= 1` and `color` in `0..255`. `text_width` transliterates internally, so measure and draw always agree; do not pre-transliterate and then measure the result a second time expecting a different width (the result is idempotent — transliterating already-Latin text is a no-op).
 - **The `°` glyph is a small 3x3 ring, not a diamond.** An earlier version used a 5-row diamond that read as `❖` next to digits. The next version was a 5x4 hollow ring (10 dark pixels) that was as wide as a digit and looked too big next to the temperature. The current glyph is a 3x3 hollow ring at the top of the cell (8 dark pixels); rows 4–7 are empty. `tests/test_render.lua` pins this exact pattern, so do not "improve" the ring without updating that test.

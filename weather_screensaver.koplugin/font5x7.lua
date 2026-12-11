@@ -6,7 +6,8 @@ PNG *file* needs per-pixel drawing; KOReader's text widgets render to the
 screen's Blitbuffer, and there is no verified public API to save a
 Blitbuffer as PNG. A built-in bitmap font keeps the renderer self-contained
 and unit-testable off-device. Trade-off, documented in README/WORKLOG:
-blocky, non-antialiased glyphs, ASCII + Polish letters + ° only.
+blocky, non-antialiased glyphs, ASCII + Polish letters + ° and the
+Cyrillic alphabet (Ukrainian, Bulgarian, Macedonian) in native script.
 
 Each glyph is 7 rows of 5 pixels ("#" = on, "." = off). Lowercase letters
 reuse the uppercase glyph (all-caps look). Polish letters have their own
@@ -96,6 +97,54 @@ local GLYPHS = {
     ["Ś"] = g("...#.", ".####", "#....", ".###.", "....#", "....#", "####."),
     ["Ź"] = g("..#..", "#####", "....#", "...#.", "..#..", ".#...", "#####"),
     ["Ż"] = g("..#..", "#####", "....#", "...#.", "..#..", ".#...", "#####"),
+    -- Cyrillic (native script — Ukrainian, Bulgarian, Macedonian).
+    -- Homoglyphs reuse the Latin bitmap (А=A, В=B, Е=E, К=K, М=M,
+    -- Н=H, О=O, Р=P, С=C, Т=T, Х=X, У=Y, І=I, Ј=J); the rest are
+    -- drawn for the 5x7 grid. Lowercase maps to these via glyph_for.
+    ["А"] = g(".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"),
+    ["Б"] = g(".###.", "#....", "####.", "#...#", "#...#", "#...#", ".###."),
+    ["В"] = g("####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."),
+    ["Г"] = g("#####", "#....", "#....", "#....", "#....", "#....", "#...."),
+    ["Ґ"] = g("#####", "#.#..", "#....", "#....", "#....", "#....", "#...."),
+    ["Д"] = g("..#..", ".#.#.", "#...#", "#...#", "#...#", "#####", "#...#"),
+    ["Е"] = g("#####", "#....", "#....", "####.", "#....", "#....", "#####"),
+    ["Ё"] = g(".#.#.", "#####", "#....", "####.", "#....", "#....", "#####"),
+    ["Є"] = g("####.", "....#", "....#", ".###.", "....#", "....#", "####."),
+    ["Ж"] = g("#...#", ".#.#.", "..#..", "#####", "..#..", ".#.#.", "#...#"),
+    ["З"] = g("####.", "....#", "...#.", "..#..", "....#", "#...#", ".###."),
+    ["И"] = g("#...#", "#..##", "#.#.#", "##..#", "#...#", "#...#", "#...#"),
+    ["Й"] = g(".###.", "#...#", "#..##", "#.#.#", "##..#", "#...#", "#...#"),
+    ["І"] = g(".###.", "..#..", "..#..", "..#..", "..#..", "..#..", ".###."),
+    ["Ї"] = g(".#.#.", ".###.", "..#..", "..#..", "..#..", "..#..", ".###."),
+    ["Ј"] = g("..###", "...#.", "...#.", "...#.", "...#.", "#..#.", ".##.."),
+    ["К"] = g("#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#"),
+    ["Л"] = g("..#..", ".#.#.", "#...#", "#...#", "#...#", "#...#", "#...#"),
+    ["Љ"] = g("..#..", ".#.#.", "#...#", "#####", "#...#", "#...#", "#...#"),
+    ["М"] = g("#...#", "##.##", "#.#.#", "#.#.#", "#...#", "#...#", "#...#"),
+    ["Н"] = g("#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"),
+    ["Њ"] = g("#...#", "##..#", "#####", "#...#", "#...#", "#...#", "#...#"),
+    ["О"] = g(".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."),
+    ["П"] = g("#####", "#...#", "#...#", "#...#", "#...#", "#...#", "#...#"),
+    ["Р"] = g("####.", "#...#", "#...#", "####.", "#....", "#....", "#...."),
+    ["С"] = g(".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."),
+    ["Т"] = g("#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."),
+    ["У"] = g("#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."),
+    ["Ф"] = g("..#..", ".###.", "#.#.#", "#.#.#", "#.#.#", ".###.", "..#.."),
+    ["Х"] = g("#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"),
+    ["Ц"] = g("#...#", "#...#", "#...#", "#...#", "#...#", ".###.", "....#"),
+    ["Ч"] = g("#...#", "#...#", "#...#", "#####", "....#", "....#", "....#"),
+    ["Ш"] = g("#.#.#", "#.#.#", "#.#.#", "#.#.#", "#.#.#", "#.#.#", "#####"),
+    ["Щ"] = g("#.#.#", "#.#.#", "#.#.#", "#.#.#", "#.#.#", "#####", "....#"),
+    ["Ъ"] = g("####.", "#....", "#....", "####.", "#...#", "#...#", "####."),
+    ["Ы"] = g("#..##", "#..##", "#.#.#", "##..#", "#...#", "#...#", "#...#"),
+    ["Ь"] = g("#....", "#....", "#....", "####.", "#...#", "#...#", "####."),
+    ["Э"] = g(".###.", "#...#", "...#.", "..##.", "...#.", "#...#", ".###."),
+    ["Ю"] = g("#.##.", "##..#", "##..#", "##..#", "##..#", "##..#", "#.##."),
+    ["Я"] = g("####.", "#...#", "#...#", "####.", "...#.", "..#..", ".#..."),
+    ["Ѓ"] = g("...#.", "#####", "#....", "#....", "#....", "#....", "#...."),
+    ["Ѕ"] = g(".###.", "....#", "...#.", "..#..", ".#...", "#....", "#####"),
+    ["Ќ"] = g("..##.", "#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#."),
+    ["Џ"] = g("#####", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."),
     ["—"] = g(".....", ".....", ".....", "#####", ".....", ".....", "....."),
 }
 
@@ -105,6 +154,17 @@ local function glyph_for(char)
     local lower_map = {
         ["ą"] = "Ą", ["ć"] = "Ć", ["ę"] = "Ę", ["ł"] = "Ł", ["ń"] = "Ń",
         ["ó"] = "Ó", ["ś"] = "Ś", ["ź"] = "Ź", ["ż"] = "Ż",
+        -- Cyrillic lowercase -> uppercase glyph (Lua string.upper is
+        -- ASCII-only, so this map is needed).
+        ["а"] = "А", ["б"] = "Б", ["в"] = "В", ["г"] = "Г", ["ґ"] = "Ґ",
+        ["д"] = "Д", ["е"] = "Е", ["ё"] = "Ё", ["є"] = "Є", ["ж"] = "Ж",
+        ["з"] = "З", ["и"] = "И", ["й"] = "Й", ["і"] = "І", ["ї"] = "Ї",
+        ["ј"] = "Ј", ["к"] = "К", ["л"] = "Л", ["љ"] = "Љ", ["м"] = "М",
+        ["н"] = "Н", ["њ"] = "Њ", ["о"] = "О", ["п"] = "П", ["р"] = "Р",
+        ["с"] = "С", ["т"] = "Т", ["у"] = "У", ["ф"] = "Ф", ["х"] = "Х",
+        ["ц"] = "Ц", ["ч"] = "Ч", ["ш"] = "Ш", ["щ"] = "Щ", ["ъ"] = "Ъ",
+        ["ы"] = "Ы", ["ь"] = "Ь", ["э"] = "Э", ["ю"] = "Ю", ["я"] = "Я",
+        ["ѓ"] = "Ѓ", ["ѕ"] = "Ѕ", ["ќ"] = "Ќ", ["џ"] = "Џ",
     }
     if lower_map[char] then return GLYPHS[lower_map[char]] end
     -- ASCII lowercase -> uppercase glyph.
@@ -115,11 +175,17 @@ local function glyph_for(char)
     return GLYPHS["?"]
 end
 
+--- Whether `char` has a real glyph (not the "?" fallback).
+-- Used by tests; renderers do not need it (draw falls back to "?" itself).
+function font.has_glyph(char)
+    return glyph_for(char) ~= GLYPHS["?"]
+end
+
 --- Transliteration for characters the 5x7 font has no glyph for.
--- Latin diacritics lose the accent (é -> E), Greek and Cyrillic are
--- romanised (Θ -> TH, Ж -> ZH, Щ -> SHCH). Characters that already
--- have a glyph (ASCII, Polish letters, °) are left untouched, so
--- Polish rendering is unchanged. Anything still unknown becomes "?".
+-- Latin diacritics lose the accent (é -> E), Greek is romanised
+-- (Θ -> TH). Characters that already have a glyph (ASCII, Polish
+-- letters, Cyrillic, °) are left untouched, so Polish and Cyrillic
+-- rendering is native. Anything still unknown becomes "?".
 local TRANSLIT = {
     -- Latin diacritics (upper + lower)
     ["À"] = "A", ["Á"] = "A", ["Â"] = "A", ["Ã"] = "A", ["Ä"] = "A",
@@ -197,20 +263,17 @@ local TRANSLIT = {
 -- glyph are replaced by their Latin transliteration; everything else
 -- is left as-is.
 function font.transliterate(text)
-    local keep_lower = { ["ą"] = true, ["ć"] = true, ["ę"] = true,
-        ["ł"] = true, ["ń"] = true, ["ó"] = true, ["ś"] = true,
-        ["ź"] = true, ["ż"] = true }
     local out = {}
     for _, ch in ipairs(font.chars(text)) do
-        if GLYPHS[ch] or keep_lower[ch] then
+        if glyph_for(ch) ~= GLYPHS["?"] then
+            -- drawable as-is: ASCII, Polish letters, Cyrillic
+            -- (upper- and lowercase via the lower_map), °, etc.
             out[#out + 1] = ch
-        elseif #ch == 1 and GLYPHS[string.upper(ch)] then
-            out[#out + 1] = ch -- ASCII lowercase, glyph_for uppercases it
         elseif TRANSLIT[ch] then
             out[#out + 1] = TRANSLIT[ch]
         else
-            -- lowercase Polish letters and ASCII lowercase are handled
-            -- by glyph_for; keep the char so glyph_for can map it.
+            -- unknown to the font and to TRANSLIT: keep the char so
+            -- glyph_for draws it as "?" (e.g. emoji, CJK, Arabic).
             out[#out + 1] = ch
         end
     end

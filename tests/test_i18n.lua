@@ -75,7 +75,7 @@ run("i18n: config accepts all 31 languages, rejects Russian", function()
     assert_nil(cfg, "unknown language must be rejected")
 end)
 
-run("i18n: font transliterates diacritics, Greek and Cyrillic", function()
+run("i18n: font transliterates diacritics and Greek, keeps Cyrillic native", function()
     -- The bitmap font is all-caps, so transliteration yields capitals.
     assert_eq(font.transliterate("Café"), "CafE")
     assert_eq(font.transliterate("München"), "MUnchen")
@@ -83,8 +83,8 @@ run("i18n: font transliterates diacritics, Greek and Cyrillic", function()
     assert_eq(font.transliterate("Łódź"), "Łódź") -- Polish glyphs kept
     assert_eq(font.transliterate("Bezchmurnie"), "Bezchmurnie")
     assert_eq(font.transliterate("Καθαρός"), "KATHAROS")
-    assert_eq(font.transliterate("Ясно"), "YASNO")
-    assert_eq(font.transliterate("Бурза"), "BURZA")
+    assert_eq(font.transliterate("Ясно"), "Ясно") -- Cyrillic glyphs kept
+    assert_eq(font.transliterate("Бурза"), "Бурза")
     assert_eq(font.transliterate("São Paulo"), "SAo Paulo")
     -- transliterated text must contain no "?" glyphs for these inputs
     local w = font.text_width("Καθαρός", 1)
