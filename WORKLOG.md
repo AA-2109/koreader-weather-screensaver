@@ -1235,3 +1235,30 @@ light snow), both fixed locally (not pushed):
   fixed head, not 7ac2257c.
 - Emulator run 9 re-verified the time dialog with a valid time before the
   release: see emulator-test/TEST-REPORT-v9.md.
+
+## Dangling colon + auto-update logging (2026-12-11, pushed in <SHA>)
+
+- Emulator run 9 (TEST-REPORT-v9.md) verified the crash fix: saving 11:30
+  in "Update time…" works, KOReader stays alive, settings show 11:30 and
+  it persists across restart, "25:00" is still rejected with no crash, no
+  load errors, no crash.log. It also noted a cosmetic leftover: the
+  bad-time popup ends with a dangling ": " in all 32 languages.
+- Artem asked to fix all issues. Two fixes:
+  1. `auto_update_time_bad` in all 32 languages trimmed: trailing ": "
+     removed (French "…10:00 : " too). The message is shown standalone,
+     so the colon was purely a leftover from when the raw parse error was
+     appended. Other ": "-suffixed strings (labels, "bad_config: " etc.)
+     are intentional prefixes and were left alone.
+  2. The plugin had zero `logger.*` calls, so run 8 could not prove from
+     the log whether a scheduled attempt fired. `main.lua` now requires
+     KOReader's `logger` and logs: the scheduled delay in
+     `scheduleAutoUpdate`, and in `maybeAutoUpdate` the Wi-Fi-off skip,
+     the too-recent skip, the attempt, and succeeded/failed.
+- Tests: 1 new test in test_i18n.lua (auto_update_time_bad has no
+  trailing space/colon in any language, still contains the "10:00"
+  example). Suite: 137 passed, 0 failed (was 136). Python PNG check
+  passed. docs/api/main.md documents the logging.
+- The v1.0 release package was rebuilt from the fixed code (new zip +
+  checksums below). Emulator run 10 smoke-checks the trimmed popup and
+  the new log lines before the release: see
+  emulator-test/TEST-REPORT-v10.md.

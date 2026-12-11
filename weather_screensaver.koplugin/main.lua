@@ -14,6 +14,7 @@ sorting_hint, UIManager + InfoMessage).
 --]]--
 
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local logger = require("logger")
 
 local autoupdate = require("autoupdate")
 local config = require("config")
@@ -91,6 +92,8 @@ function WeatherScreensaver:scheduleAutoUpdate()
     if not delay then return false end
     self:unscheduleAutoUpdate()
     UIManager:scheduleIn(delay, self._onAutoUpdateTimer, self)
+    logger.info(string.format(
+        "Weather Screensaver: next auto-update in %d seconds", delay))
     return true
 end
 
@@ -123,15 +126,23 @@ end
 function WeatherScreensaver:maybeAutoUpdate()
     local cfg = self:getConfig()
     if not cfg or not cfg.auto_update then return false end
-    if not koreader_adapter.is_online() then return false end
+    if not koreader_adapter.is_online() then
+        logger.info("Weather Screensaver: auto-update skipped, Wi-Fi is off")
+        return false
+    end
     local gap = autoupdate.MIN_INTERVAL_S
     if cfg.auto_update_interval and cfg.auto_update_interval > 0 then
         gap = autoupdate.interval_seconds(cfg.auto_update_interval)
     end
     if not autoupdate.should_update(cfg.last_auto_update, nil, gap) then
+        logger.info(
+            "Weather Screensaver: auto-update skipped, last update too recent")
         return false
     end
+    logger.info("Weather Screensaver: auto-update attempt")
     local ok = self:performUpdate(cfg)
+    logger.info("Weather Screensaver: auto-update "
+        .. (ok and "succeeded" or "failed"))
     if ok then
         local stored = koreader_adapter.load_settings(config.DEFAULTS)
         stored.last_auto_update = os.time()

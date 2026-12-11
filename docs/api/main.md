@@ -361,7 +361,9 @@ interval from now in interval mode (`auto_update_interval` > 0),
 otherwise the next daily occurrence of `cfg.auto_update_time`.
 Returns `false` when auto-update is off, the time is invalid, or
 `UIManager` is unavailable. Any previously scheduled timer is
-unscheduled first, so there is never more than one timer.
+unscheduled first, so there is never more than one timer. On success
+it logs the delay (`logger.info`, "next auto-update in N seconds"),
+so the KOReader log proves the timer was armed.
 
 ### `WeatherScreensaver:unscheduleAutoUpdate()`
 
@@ -408,7 +410,9 @@ connected (`koreader_adapter.is_online()`), or the last automatic
 update is younger than the schedule gap (the interval in interval
 mode, otherwise `autoupdate.MIN_INTERVAL_S`, 1 hour). A skipped
 attempt keeps the last good image. On success it records
-`last_auto_update = os.time()` in the saved settings.
+`last_auto_update = os.time()` in the saved settings. Every outcome
+is logged (`logger.info`: skip reason, attempt, succeeded/failed),
+so the KOReader log proves whether a scheduled attempt fired.
 
 ### `WeatherScreensaver:performUpdate(cfg)`
 

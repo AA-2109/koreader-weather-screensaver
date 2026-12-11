@@ -42,6 +42,20 @@ run("i18n: fallback to English for unknown language and missing keys", function(
     assert_eq(i18n.code_description(999, "de"), nil)
 end)
 
+run("i18n: bad-time message has no dangling colon (run 9)", function()
+    -- The message is shown standalone (no value appended), but every
+    -- translation ended with ": " — a leftover from when the raw parse
+    -- error was appended. Labels and "…: " prefixes are intentional
+    -- and are not covered by this test.
+    for _, l in ipairs(i18n.LANGUAGES) do
+        local msg = i18n.t(l.code, "auto_update_time_bad")
+        assert_true(msg:sub(-1) ~= " " and msg:sub(-1) ~= ":",
+            l.code .. " auto_update_time_bad ends with dangling ': ': " .. msg)
+        assert_true(msg:find("10:00", 1, true) ~= nil,
+            l.code .. " auto_update_time_bad lost its example: " .. msg)
+    end
+end)
+
 run("i18n: German, French and Greek translations are used", function()
     assert_eq(i18n.t("de", "update_now"), "Wetter jetzt aktualisieren")
     assert_eq(i18n.t("fr", "search_city"), "Rechercher une ville…")
