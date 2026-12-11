@@ -1196,11 +1196,22 @@ light snow), both fixed locally (not pushed):
   same folder for pasting into the GitHub release.
 - The superseded v0.3 release files were NOT trashed this time (v0.3 was
   never created on GitHub either; the v1.0 package supersedes it).
+- **Rebuilt 2026-12-11 after the Update time crash fix (70ea1bd0):** the
+  v1.0 zip above contained the crashing code and must NOT be used for the
+  release. New package in the same folder:
+  weather_screensaver.koplugin-v1.0.zip (20 Lua files, top-level folder
+  weather_screensaver.koplugin only, 79,350 bytes).
+  MD5 4b473775a378be01285a3b64912f4d20,
+  SHA256 ce5ab478f3d350df22eefbfd18c39fb5fef9b25502fba45df01c4a7a8ec4e287.
+  Both checksum files regenerated and self-verified OK; zip integrity
+  verified; all 20 files byte-identical to the plugin on disk.
+  RELEASE_NOTES.md updated to 136 tests.
 - Release details for Artem (he creates it himself; no password asked):
-  tag v1.0, target main @ 7ac2257c, title v1.0, assets: the zip + SHA256SUMS.txt
-  + MD5SUMS.txt.
+  tag v1.0, target main @ 70ea1bd0 (NOT 7ac2257c), title v1.0, assets: the
+  rebuilt zip + SHA256SUMS.txt + MD5SUMS.txt. Emulator run 9 re-verifies
+  the time dialog with a valid time before the release is created.
 
-## Update time crash fix (2026-12-11, pushed in <SHA>)
+## Update time crash fix (2026-12-11, pushed in 70ea1bd0)
 
 - Emulator run 8 found a critical bug in the pushed v1.0 code: saving a
   valid time in "Update time…" crashed KOReader (black screen,
