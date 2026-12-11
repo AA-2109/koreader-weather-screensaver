@@ -49,7 +49,7 @@ the entry is on page 2, right after the “More tools” row.
 
 ![Weather Screensaver submenu in the Tools tab](docs/screenshots/menu-submenu.png)
 
-> **Status: v0.2, untested on a real device.** All pure logic is unit
+> **Status: v0.3, untested on a real device.** All pure logic is unit
 > tested (see [Tests](#tests)); the menu, location picker, city-search
 > dialog, language and design pickers were verified in the desktop
 > KOReader emulator (see [WORKLOG.md](WORKLOG.md)), but the live weather

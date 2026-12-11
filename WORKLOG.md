@@ -1033,7 +1033,7 @@ light snow), both fixed locally (not pushed):
   tag v0.2, target main @ 259ca6a6, title v0.2, assets: the zip + SHA256SUMS.txt
   + MD5SUMS.txt.
 
-## Belarusian language support (2026-12-11, NOT yet pushed)
+## Belarusian language support (2026-12-11, pushed in 2f6b6e6f)
 
 - Artem asked to add Belarusian. New `be` table in i18n_east.lua (full UI
   keys, labels, 29 WMO codes + unknown, AI-written like the other 31);
@@ -1056,3 +1056,16 @@ light snow), both fixed locally (not pushed):
 - Sample: ~/workspace/your_files/screensaver-examples/screensaver-be.png
   (+ -small preview) and a copy in ~/workspace/your_files/screenshots-upload/
   for the next GitHub upload round; docs/screenshots/README.md lists it.
+
+## Release v0.2 rebuilt with Belarusian (2026-12-11, not yet created on GitHub)
+
+- After the Belarusian push (2f6b6e6f), Artem asked to rebuild the v0.2
+  release so it includes Belarusian. Rebuilt from current main (2f6b6e6f,
+  tests 128/0 re-verified): ~/workspace/your_files/koreader-release-v0.2/
+  weather_screensaver.koplugin-v0.2.zip (20 Lua files, top-level folder
+  weather_screensaver.koplugin only, 75,201 bytes).
+  MD5 bf092e966d16267133a149f6cc02bb5e,
+  SHA256 a8fef62657addd389573c66a17255e20e1eaef824f7be38bd1b0bb6cf592fdb5.
+  Both checksum files regenerated and self-verified OK; zip integrity
+  verified; all 20 files byte-identical to the plugin on disk.
+- Release target is now main @ 2f6b6e6f (was 259ca6a6).
