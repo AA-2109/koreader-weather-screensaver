@@ -411,8 +411,10 @@ update is younger than the schedule gap (the interval in interval
 mode, otherwise `autoupdate.MIN_INTERVAL_S`, 1 hour). A skipped
 attempt keeps the last good image. On success it records
 `last_auto_update = os.time()` in the saved settings. Every outcome
-is logged (`logger.info`: skip reason, attempt, succeeded/failed),
-so the KOReader log proves whether a scheduled attempt fired.
+is logged (`logger.info`: skip reason, attempt, succeeded, and on
+failure the reason string from `performUpdate`, e.g. the network or
+HTTP error), so the KOReader log proves whether a scheduled attempt
+fired and why it failed.
 
 ### `WeatherScreensaver:performUpdate(cfg)`
 

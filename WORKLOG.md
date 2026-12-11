@@ -1206,10 +1206,21 @@ light snow), both fixed locally (not pushed):
   Both checksum files regenerated and self-verified OK; zip integrity
   verified; all 20 files byte-identical to the plugin on disk.
   RELEASE_NOTES.md updated to 136 tests.
+- **Rebuilt again 2026-12-11 after the dangling-colon + logging fix
+  (b3357b7a):** the previous rebuilt zip contained the ": " leftover and
+  no logging. New package in the same folder:
+  weather_screensaver.koplugin-v1.0.zip (20 Lua files, top-level folder
+  weather_screensaver.koplugin only, 79,453 bytes).
+  MD5 9dc7df5750cd5c51a2cf7f60c625d378,
+  SHA256 e8893772820ddef8f16563a4870a5dba94c5ed157c479961cee4cc03ea505c5d.
+  Both checksum files regenerated and self-verified OK; zip integrity
+  verified; all 20 files byte-identical to the plugin on disk.
+  RELEASE_NOTES.md updated to 137 tests.
 - Release details for Artem (he creates it himself; no password asked):
-  tag v1.0, target main @ 70ea1bd0 (NOT 7ac2257c), title v1.0, assets: the
-  rebuilt zip + SHA256SUMS.txt + MD5SUMS.txt. Emulator run 9 re-verifies
-  the time dialog with a valid time before the release is created.
+  tag v1.0, target main @ b3357b7a (NOT 70ea1bd0 / 6fff0ebd), title v1.0,
+  assets: the rebuilt zip + SHA256SUMS.txt + MD5SUMS.txt. Emulator run 10
+  smoke-checks the trimmed popup and the new log lines before the release
+  is created.
 
 ## Update time crash fix (2026-12-11, pushed in 70ea1bd0)
 
@@ -1236,7 +1247,7 @@ light snow), both fixed locally (not pushed):
 - Emulator run 9 re-verified the time dialog with a valid time before the
   release: see emulator-test/TEST-REPORT-v9.md.
 
-## Dangling colon + auto-update logging (2026-12-11, pushed in <SHA>)
+## Dangling colon + auto-update logging (2026-12-11, pushed in b3357b7a)
 
 - Emulator run 9 (TEST-REPORT-v9.md) verified the crash fix: saving 11:30
   in "Update time…" works, KOReader stays alive, settings show 11:30 and
@@ -1262,3 +1273,23 @@ light snow), both fixed locally (not pushed):
   checksums below). Emulator run 10 smoke-checks the trimmed popup and
   the new log lines before the release: see
   emulator-test/TEST-REPORT-v10.md.
+
+## Log the auto-update failure reason (2026-12-11, pushed in <SHA>)
+
+- Emulator run 10 (TEST-REPORT-v10.md) verified both b3357b7a changes:
+  plugin loads cleanly (new require("logger") is fine), the bad-time
+  popup ends with "10:00" and no trailing ": ", and all five logger
+  lines appear end-to-end (a real daily timer was fired by setting the
+  time ~3 minutes ahead: scheduled 84112s, rescheduled 162s after a
+  time save, timer rescheduled first then attempt, attempt, failed —
+  silent, no popup, no weather.png, last_auto_update stayed 0).
+  One caveat: the log proved the attempt failed but not why (0 "Broken
+  pipe" lines) — the plugin logged only attempt/failed.
+- Fix: maybeAutoUpdate now captures performUpdate's second return
+  (the failure reason string: network/HTTP/JSON/save) and logs it:
+  "auto-update failed: <reason>". No new unit test — the logging is
+  in main.lua glue, not covered by the off-device harness; the suite
+  stays 137 passed, 0 failed. docs/api/main.md updated.
+- The v1.0 release package was rebuilt from the fixed code (new zip +
+  checksums below). No further emulator run for this one-line log
+  change: the log call sits in the code paths run 10 already exercised.

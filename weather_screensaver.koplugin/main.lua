@@ -140,9 +140,16 @@ function WeatherScreensaver:maybeAutoUpdate()
         return false
     end
     logger.info("Weather Screensaver: auto-update attempt")
-    local ok = self:performUpdate(cfg)
-    logger.info("Weather Screensaver: auto-update "
-        .. (ok and "succeeded" or "failed"))
+    local ok, info = self:performUpdate(cfg)
+    if ok then
+        logger.info("Weather Screensaver: auto-update succeeded")
+    else
+        -- info is the failure reason string (network/HTTP/JSON/save);
+        -- log it so the log proves not just that the attempt failed,
+        -- but why (run 10 could only prove "failed").
+        logger.info("Weather Screensaver: auto-update failed: "
+            .. tostring(info))
+    end
     if ok then
         local stored = koreader_adapter.load_settings(config.DEFAULTS)
         stored.last_auto_update = os.time()
