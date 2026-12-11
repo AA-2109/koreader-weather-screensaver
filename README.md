@@ -13,7 +13,7 @@ KOReader sleep-screen image.
   only the fallback when KOReader cannot report a size.
 - **Units (default):** °C, km/h
 - **Language (default):** Polish (`pl`) — 31 European languages, Russian excluded
-- **Design (default):** Classic — 4 layouts to choose from
+- **Design (default):** Classic — 3 layouts to choose from
 
 The image shows the current temperature (big), condition, feels-like
 temperature, humidity, wind (+ direction), pressure, cloud cover,
@@ -189,7 +189,7 @@ the menu choices to stick.
 
 Validation: latitude −90…90, longitude −180…180, screen 100…4000 px,
 `output_path` must end in `.png`, `language` must be one of the 31
-supported codes, `design` must be one of the four names above.
+supported codes, `design` must be one of the three names above.
 Invalid values are reported in a popup and no update is attempted.
 
 ## How it works
@@ -272,7 +272,7 @@ fallback, 31 languages), PNG encoder (signature, IHDR, grayscale, CRC32 /
 Adler-32 against known values, stored-block round-trip incl. >64 KiB,
 invalid arguments), layout (no text overflow at 1072×1448, with the
 longest Polish descriptions, and at 320×240 — for every design, in every
-language, for every WMO code), designs (all four layouts render and
+language, for every WMO code), designs (all three layouts render and
 differ structurally), localisation (every language has every UI string,
 label and weather description; English fallback; font transliteration
 of diacritics, Greek and Cyrillic), config defaults + validation,

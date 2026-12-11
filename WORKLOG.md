@@ -872,7 +872,7 @@ light snow), both fixed locally (not pushed):
   change, no code touched).
 - Pushed in cbf1010f.
 
-## End-to-end tests (2026-12-10, not yet pushed)
+## End-to-end tests (2026-12-10, pushed in 8b0c67e)
 
 - Artem asked for more tests, including e2e. New file
   `tests/test_e2e.lua` (4 tests), registered in run_tests.lua.
@@ -899,4 +899,19 @@ light snow), both fixed locally (not pushed):
   never-writes-on-failure note); README test count 118 -> 122.
 - Tests: **122 passed, 0 failed** (was 118; +4 e2e). Python PNG
   check passed.
+- Pushed in 8b0c67e.
+
+## README: three more "4 designs" mentions (2026-12-11, not yet pushed)
+
+- Artem spotted that the README still mentioned 4 designs — the
+  docs cleanup (cbf1010f) had fixed 7 references but missed three
+  differently-worded ones: the header line "Classic — 4 layouts to
+  choose from", "design must be one of the four names above" and
+  "designs (all four layouts render and differ structurally)".
+- All three fixed to 3 / three. A wider sweep (compact, four,
+  "4 layouts", "4 designs") now finds nothing in README.md; the
+  remaining "four" hits in docs/ are unrelated (four location keys,
+  four config string fields, four bit functions).
+- Docs-only change, no code touched; no test re-run needed (the
+  suite passed 122/0 on this tree on 2026-12-10).
 - Not yet pushed.
