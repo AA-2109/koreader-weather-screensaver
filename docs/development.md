@@ -4,7 +4,7 @@
 
 ```sh
 # from the project root
-lua5.4 tests/run_tests.lua        # 89 Lua tests, must all pass
+lua5.4 tests/run_tests.lua        # 122 Lua tests, must all pass
 python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 ```
 
@@ -28,6 +28,19 @@ the pattern: `run("name", function() ... end)` with `assert_eq`,
 `assert_error`. Pure-Lua modules are required with the harness path
 set in `run_tests.lua`; KOReader-only modules are never required by
 tests, only syntax-checked by `test_syntax.lua`.
+
+**End-to-end tests** live in `tests/test_e2e.lua` and drive the whole
+update pipeline with real components: a canned Open-Meteo response
+goes through `generate.update` (real JSON decode, real parse, real
+render, real atomic write to a temp directory) and the file is read
+back from disk and verified — PNG signature, IHDR size, and
+byte-equality with the in-process render. They cover all 3 designs ×
+2 screen sizes, the "failed update preserves the last good image"
+guarantee (HTTP 500, malformed JSON, network error, API error field),
+and writing into a missing nested screensaver folder. Device-only
+parts (the KOReader menu, the real network stack, the e-ink display)
+are not covered here; they are verified in the emulator runs
+(`emulator-test/`, see [WORKLOG.md](../WORKLOG.md)).
 
 ## Rendering a sample PNG
 

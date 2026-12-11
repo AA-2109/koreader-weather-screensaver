@@ -851,7 +851,7 @@ light snow), both fixed locally (not pushed):
   and catalog re-rendered and checked visually.
 - Pushed in 9787999.
 
-## Documentation cleanup — 3 designs, no compact (2026-12-10, not yet pushed)
+## Documentation cleanup — 3 designs, no compact (2026-12-10, pushed in cbf1010f)
 
 - Artem asked to update the docs and README. After the 9787999
   push, seven stale references were left: README listed Compact in
@@ -870,4 +870,33 @@ light snow), both fixed locally (not pushed):
   three".
 - Tests re-run after the edit: **118 passed, 0 failed** (docs-only
   change, no code touched).
+- Pushed in cbf1010f.
+
+## End-to-end tests (2026-12-10, not yet pushed)
+
+- Artem asked for more tests, including e2e. New file
+  `tests/test_e2e.lua` (4 tests), registered in run_tests.lua.
+- What it covers, with real components end to end (not stubs):
+  canned full Open-Meteo JSON (current + 5 daily days) ->
+  generate.update with the real json_min decoder, real
+  weather.parse_response, real render.render and the real
+  output.write_png_atomic into a real temp directory -> the file is
+  read back from disk and verified: PNG signature, IHDR
+  width/height, byte-equality with the in-process render, no .tmp
+  left behind.
+- Tests: (1) full update writes a valid 1072x1448 PNG, info
+  temperature "-3°C" and condition "Lekkie opady śniegu"; (2) all 3
+  designs x 2 sizes (1072x1448, 600x800) produce correct PNGs;
+  (3) failed updates preserve the last good image byte-identical on
+  disk (HTTP 500, malformed JSON, network error, API error field),
+  then a sunny update recovers and replaces the file; (4) update
+  creates a missing nested screensaver folder.
+- Device-only parts (KOReader menu, real network, e-ink display)
+  are still covered by the emulator runs, not by these tests — the
+  file header and docs/development.md say so.
+- Docs: docs/development.md (test count 89 -> 122, new e2e
+  paragraph) and docs/api/generate.md (e2e pointer in the
+  never-writes-on-failure note); README test count 118 -> 122.
+- Tests: **122 passed, 0 failed** (was 118; +4 e2e). Python PNG
+  check passed.
 - Not yet pushed.

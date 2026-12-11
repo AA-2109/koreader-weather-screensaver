@@ -240,7 +240,9 @@ end
 - **Never writes on failure.** This is the module's core guarantee
   and the thing the tests pin down (`tests/test_generate.lua`:
   network failure, HTTP 500, malformed JSON and missing fields all
-  assert zero writes). The write is the *last* step, after fetch,
+  assert zero writes; `tests/test_e2e.lua` proves the same guarantee
+  on real files on disk — a failed update leaves the previous PNG
+  byte-identical). The write is the *last* step, after fetch,
   decode, parse and render have all succeeded — so a half-rendered
   or stale image can never clobber the good one. `main.lua` relies
   on this when it reports “Last good image was kept.”

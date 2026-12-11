@@ -61,7 +61,7 @@ else
                    "test_png", "test_config", "test_locations", "test_render",
                    "test_output", "test_generate", "test_http_adapter",
                    "test_i18n", "test_design", "test_autoupdate", "test_syntax",
-                   "test_universal" }
+                   "test_universal", "test_e2e" }
     for _, name in ipairs(list) do files[#files + 1] = script_dir .. "/" .. name .. ".lua" end
 end
 
