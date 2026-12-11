@@ -901,7 +901,7 @@ light snow), both fixed locally (not pushed):
   check passed.
 - Pushed in 8b0c67e.
 
-## README: three more "4 designs" mentions (2026-12-11, not yet pushed)
+## README: three more "4 designs" mentions (2026-12-11, pushed in a702d7d)
 
 - Artem spotted that the README still mentioned 4 designs — the
   docs cleanup (cbf1010f) had fixed 7 references but missed three
@@ -912,6 +912,18 @@ light snow), both fixed locally (not pushed):
   "4 layouts", "4 designs") now finds nothing in README.md; the
   remaining "four" hits in docs/ are unrelated (four location keys,
   four config string fields, four bit functions).
-- Docs-only change, no code touched; no test re-run needed (the
-  suite passed 122/0 on this tree on 2026-12-10).
-- Not yet pushed.
+- Docs-only change, no code touched; tests re-run before the push
+  (lua5.4 was back after the overnight reinstall): **122 passed,
+  0 failed**, Python PNG check passed.
+- Pushed in a702d7d.
+
+## Release v0.2.0 (2026-12-11, preparing)
+
+- Artem asked for a GitHub release of the screensaver: zip + md5sum + sha256sum.
+- Version bumped: README status v0.1 -> v0.2.0 (only other v0.1 mentions are
+  historical WORKLOG lines, left untouched).
+- Note: no create_release tool exists in the GitHub MCP catalog (only
+  get_latest_release / get_release_by_tag / list_releases, all read-only), so
+  the release object itself cannot be created through the API tools — the zip,
+  checksums and release notes are prepared here, and the release is created in
+  the GitHub web UI (or via a browser task once logged in).
