@@ -1,8 +1,8 @@
 --[[--
 Localisation (i18n) for the Weather Screensaver plugin.
 
-31 European languages, Russian excluded at the user's request:
-bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt,
+32 European languages, Russian excluded at the user's request:
+be, bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt,
 lv, mk, mt, nb, nl, pl, pt, ro, sk, sl, sq, sr, sv, uk.
 
 How it works: translation tables live in four group files
@@ -20,15 +20,17 @@ strings, because the plugin's custom strings are not in KOReader's
 translation catalog — `_()` would return English for all of them.
 
 Non-Latin scripts (Greek, Cyrillic): the UI strings are in the
-native script (KOReader's UI font renders them), but the 5x7 bitmap
-font used for the PNG screensaver cannot draw Greek/Cyrillic glyphs
-— font.lua transliterates those characters to Latin letters, so the
-screensaver stays readable instead of showing "?" everywhere.
+native script (KOReader's UI font renders them). The 5x7 bitmap
+font used for the PNG screensaver draws Cyrillic natively; Greek
+still has no glyphs, so font.lua transliterates Greek to Latin
+letters and the screensaver stays readable instead of showing
+"?" everywhere.
 --]]--
 
 local i18n = {}
 
 i18n.LANGUAGES = {
+    { code = "be", name = "Belarusian" },
     { code = "bg", name = "Bulgarian" },
     { code = "bs", name = "Bosnian" },
     { code = "cs", name = "Czech" },

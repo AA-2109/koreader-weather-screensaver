@@ -7,7 +7,7 @@ screen's Blitbuffer, and there is no verified public API to save a
 Blitbuffer as PNG. A built-in bitmap font keeps the renderer self-contained
 and unit-testable off-device. Trade-off, documented in README/WORKLOG:
 blocky, non-antialiased glyphs, ASCII + Polish letters + ° and the
-Cyrillic alphabet (Ukrainian, Bulgarian, Macedonian) in native script.
+Cyrillic alphabet (Ukrainian, Bulgarian, Macedonian, Belarusian) in native script.
 
 Each glyph is 7 rows of 5 pixels ("#" = on, "." = off). Lowercase letters
 reuse the uppercase glyph (all-caps look). Polish letters have their own
@@ -97,7 +97,8 @@ local GLYPHS = {
     ["Ś"] = g("...#.", ".####", "#....", ".###.", "....#", "....#", "####."),
     ["Ź"] = g("..#..", "#####", "....#", "...#.", "..#..", ".#...", "#####"),
     ["Ż"] = g("..#..", "#####", "....#", "...#.", "..#..", ".#...", "#####"),
-    -- Cyrillic (native script — Ukrainian, Bulgarian, Macedonian).
+    -- Cyrillic (native script — Ukrainian, Bulgarian, Macedonian,
+    -- Belarusian; Ў is Belarusian-only).
     -- Homoglyphs reuse the Latin bitmap (А=A, В=B, Е=E, К=K, М=M,
     -- Н=H, О=O, Р=P, С=C, Т=T, Х=X, У=Y, І=I, Ј=J); the rest are
     -- drawn for the 5x7 grid. Lowercase maps to these via glyph_for.
@@ -129,6 +130,7 @@ local GLYPHS = {
     ["С"] = g(".###.", "#...#", "#....", "#....", "#....", "#...#", ".###."),
     ["Т"] = g("#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.."),
     ["У"] = g("#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."),
+    ["Ў"] = g(".#.#.", "#...#", "#...#", "#...#", "#...#", "..#..", ".###."),
     ["Ф"] = g("..#..", ".###.", "#.#.#", "#.#.#", "#.#.#", ".###.", "..#.."),
     ["Х"] = g("#...#", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "#...#"),
     ["Ц"] = g("#...#", "#...#", "#...#", "#...#", "#...#", ".###.", "....#"),
@@ -161,7 +163,7 @@ local function glyph_for(char)
         ["з"] = "З", ["и"] = "И", ["й"] = "Й", ["і"] = "І", ["ї"] = "Ї",
         ["ј"] = "Ј", ["к"] = "К", ["л"] = "Л", ["љ"] = "Љ", ["м"] = "М",
         ["н"] = "Н", ["њ"] = "Њ", ["о"] = "О", ["п"] = "П", ["р"] = "Р",
-        ["с"] = "С", ["т"] = "Т", ["у"] = "У", ["ф"] = "Ф", ["х"] = "Х",
+        ["с"] = "С", ["т"] = "Т", ["у"] = "У", ["ў"] = "Ў", ["ф"] = "Ф", ["х"] = "Х",
         ["ц"] = "Ц", ["ч"] = "Ч", ["ш"] = "Ш", ["щ"] = "Щ", ["ъ"] = "Ъ",
         ["ы"] = "Ы", ["ь"] = "Ь", ["э"] = "Э", ["ю"] = "Ю", ["я"] = "Я",
         ["ѓ"] = "Ѓ", ["ѕ"] = "Ѕ", ["ќ"] = "Ќ", ["џ"] = "Џ",
@@ -243,14 +245,14 @@ local TRANSLIT = {
     ["Е"] = "E", ["Ё"] = "YO", ["Ж"] = "ZH", ["З"] = "Z", ["И"] = "I",
     ["Й"] = "Y", ["К"] = "K", ["Л"] = "L", ["М"] = "M", ["Н"] = "N",
     ["О"] = "O", ["П"] = "P", ["Р"] = "R", ["С"] = "S", ["Т"] = "T",
-    ["У"] = "U", ["Ф"] = "F", ["Х"] = "KH", ["Ц"] = "TS", ["Ч"] = "CH",
+    ["У"] = "U", ["Ў"] = "U", ["Ф"] = "F", ["Х"] = "KH", ["Ц"] = "TS", ["Ч"] = "CH",
     ["Ш"] = "SH", ["Щ"] = "SHCH", ["Ъ"] = "", ["Ы"] = "Y", ["Ь"] = "'",
     ["Э"] = "E", ["Ю"] = "YU", ["Я"] = "YA",
     ["а"] = "A", ["б"] = "B", ["в"] = "V", ["г"] = "G", ["д"] = "D",
     ["е"] = "E", ["ё"] = "YO", ["ж"] = "ZH", ["з"] = "Z", ["и"] = "I",
     ["й"] = "Y", ["к"] = "K", ["л"] = "L", ["м"] = "M", ["н"] = "N",
     ["о"] = "O", ["п"] = "P", ["р"] = "R", ["с"] = "S", ["т"] = "T",
-    ["у"] = "U", ["ф"] = "F", ["х"] = "KH", ["ц"] = "TS", ["ч"] = "CH",
+    ["у"] = "U", ["ў"] = "U", ["ф"] = "F", ["х"] = "KH", ["ц"] = "TS", ["ч"] = "CH",
     ["ш"] = "SH", ["щ"] = "SHCH", ["ъ"] = "", ["ы"] = "Y", ["ь"] = "'",
     ["э"] = "E", ["ю"] = "YU", ["я"] = "YA",
     ["Ї"] = "YI", ["ї"] = "YI", ["Є"] = "YE", ["є"] = "YE",

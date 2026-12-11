@@ -48,7 +48,7 @@ codes.MAP = {
 codes.UNKNOWN = { en = "Unknown", pl = "Nieznana pogoda", icon = "unknown" }
 
 --- Describe a code in the requested language.
--- Descriptions come from i18n (31 languages, English fallback);
+-- Descriptions come from i18n (32 languages, English fallback);
 -- the en/pl entries in MAP below are kept as the reference and as
 -- a fallback if i18n is unavailable. Unknown codes and non-numbers
 -- return the UNKNOWN entry.

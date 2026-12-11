@@ -3,10 +3,11 @@
 -- screensaver instead of being transliterated to Latin.
 local font = require("font5x7")
 
--- Every Cyrillic letter used by uk / bg / mk (plus Russian letters
+-- Every Cyrillic letter used by uk / bg / mk / be (plus Russian letters
 -- kept in the transliteration table for completeness).
-CYRILLIC_UPPER = "АБВГҐДЕЁЄЖЗИЙІЇЈКЛЉМНЊОПРСТУФХЦЧШЩЪЫЬЭЮЯЃЅЌЏ"
-CYRILLIC_LOWER = "абвгґдеёєжзийіїјклљмнњопрстуфхцчшщъыьэюяѓѕќџ"
+-- Ў (U+040E) is Belarusian-only.
+CYRILLIC_UPPER = "АБВГҐДЕЁЄЖЗИЙІЇЈКЛЉМНЊОПРСТУЎФХЦЧШЩЪЫЬЭЮЯЃЅЌЏ"
+CYRILLIC_LOWER = "абвгґдеёєжзийіїјклљмнњопрстуўфхцчшщъыьэюяѓѕќџ"
 
 run("cyrillic: every uppercase Cyrillic letter has a real glyph", function()
     for _, ch in ipairs(font.chars(CYRILLIC_UPPER)) do
@@ -32,6 +33,13 @@ run("cyrillic: transliteration keeps Cyrillic text unchanged", function()
     assert_eq(font.transliterate("Ѓорѓи"), "Ѓорѓи")
     assert_eq(font.transliterate("Ѕвезда"), "Ѕвезда")
     assert_eq(font.transliterate("Џез"), "Џез")
+    -- Belarusian (Ў is unique to it; Ё appears in its words too).
+    assert_eq(font.transliterate("Навальніца"), "Навальніца")
+    assert_eq(font.transliterate("Лёгкая імжа"), "Лёгкая імжа")
+    assert_eq(font.transliterate("Ў"), "Ў")
+    assert_eq(font.transliterate("ў"), "ў")
+    assert_eq(font.transliterate("Вецер"), "Вецер")
+    assert_eq(font.transliterate("Ціск"), "Ціск")
 end)
 
 run("cyrillic: each Cyrillic letter counts as one character of width", function()
@@ -46,7 +54,7 @@ run("cyrillic: Greek is still transliterated, not drawn as ?", function()
     assert_true(font.has_glyph("Θ") == false, "Greek must have no glyph")
 end)
 
-run("cyrillic: uk/bg/mk screensavers render with no overflow, every WMO code", function()
+run("cyrillic: uk/bg/mk/be screensavers render with no overflow, every WMO code", function()
     local render = require("render")
     local config = require("config")
     local i18n = require("i18n")
@@ -63,7 +71,7 @@ run("cyrillic: uk/bg/mk screensavers render with no overflow, every WMO code", f
             { date = "2026-12-12", weather_code = 1, temp_max = 5.0, temp_min = 0.0, precip_probability = 5 },
         },
     }
-    for _, lang in ipairs({ "uk", "bg", "mk" }) do
+    for _, lang in ipairs({ "uk", "bg", "mk", "be" }) do
         for _, code in ipairs(i18n.CODES) do
             local w = {}
             for k, v in pairs(base) do w[k] = v end

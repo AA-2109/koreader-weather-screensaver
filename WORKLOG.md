@@ -1014,3 +1014,45 @@ light snow), both fixed locally (not pushed):
 - Release details for Artem (he creates it himself; no password asked):
   tag v0.1, target main @ 0c2eaccd, title v0.1, assets: the zip + SHA256SUMS.txt
   + MD5SUMS.txt.
+
+## Release v0.2 (2026-12-11, not yet created on GitHub)
+
+- Artem corrected the version: the release is v0.2, not v0.1.
+- README status bumped v0.1 -> v0.2 and pushed in 259ca6a6 ("Bump version to
+  v0.2 for release (128 passed)", verified head; tests 128/0 before pushing).
+- Release package rebuilt as v0.2 in ~/workspace/your_files/koreader-release-v0.2/:
+  weather_screensaver.koplugin-v0.2.zip (20 Lua files, top-level folder
+  weather_screensaver.koplugin only, 74,038 bytes). The plugin code is unchanged
+  since the rebuilt v0.1 zip, so the checksums are identical:
+  MD5 582a4dbde56ec0e87087a8f3ad8eee2d,
+  SHA256 f76392196be4d7192ca954c72e2999fccd3862dcab0a073754b8dd56a28bd4f1.
+  Both checksum files regenerated (with the v0.2 filename) and self-verified OK;
+  zip integrity verified; all 20 files byte-identical to the plugin on disk.
+- The superseded v0.1 release files were trashed (recoverable) to avoid confusion.
+- Release details for Artem (he creates it himself; no password asked):
+  tag v0.2, target main @ 259ca6a6, title v0.2, assets: the zip + SHA256SUMS.txt
+  + MD5SUMS.txt.
+
+## Belarusian language support (2026-12-11, NOT yet pushed)
+
+- Artem asked to add Belarusian. New `be` table in i18n_east.lua (full UI
+  keys, labels, 29 WMO codes + unknown, AI-written like the other 31);
+  registered in i18n.LANGUAGES (now 32 languages) and config
+  VALID_LANGUAGES; Russian stays excluded.
+- Font: Belarusian-only letter Ў/ў (U+040E/U+045E) had no glyph — added
+  a 5x7 Ў (У with a breve on top), lowercase via lower_map, TRANSLIT
+  fallback U. All other Belarusian letters were already covered (Ё, І, Й
+  from the uk/ru sets). Verified visually: a "ЎСЁ" location header renders
+  the breve correctly; the be sample shows native Cyrillic throughout.
+- Tests: test_cyrillic.lua now covers Ў/ў glyphs, be transliteration
+  ("Навальніца", "Лёгкая імжа" stay native) and be in the no-overflow
+  matrix (all WMO codes); test_i18n.lua counts updated 31 -> 32.
+  Suite: 128 passed, 0 failed; Python PNG check passed.
+- Docs: all "31 languages" references updated to 32 (README incl. the
+  code list and Limitations note, docs/api/i18n.md, main.md, weather.md,
+  development.md, README.md index, weather_codes.lua comment);
+  docs/api/font5x7.md and the i18n.lua header note now say Cyrillic is
+  drawn natively (only Greek still transliterates).
+- Sample: ~/workspace/your_files/screensaver-examples/screensaver-be.png
+  (+ -small preview) and a copy in ~/workspace/your_files/screenshots-upload/
+  for the next GitHub upload round; docs/screenshots/README.md lists it.

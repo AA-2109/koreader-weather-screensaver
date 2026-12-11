@@ -49,9 +49,9 @@ config.DEFAULTS = {
     last_auto_update = 0,
 }
 
--- 31 European languages, Russian excluded at the user's request.
+-- 32 European languages, Russian excluded at the user's request.
 -- Must match i18n.LANGUAGES.
-local VALID_LANGUAGES = { bg = true, bs = true, cs = true, da = true,
+local VALID_LANGUAGES = { be = true, bg = true, bs = true, cs = true, da = true,
     de = true, el = true, en = true, es = true, et = true, fi = true,
     fr = true, ga = true, hr = true, hu = true, is = true, it = true,
     lt = true, lv = true, mk = true, mt = true, nb = true, nl = true,
@@ -112,7 +112,7 @@ function config.validate(cfg)
         cfg.language = string.lower(cfg.language)
     end
     if not VALID_LANGUAGES[cfg.language] then
-        err("language must be one of: bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt, lv, mk, mt, nb, nl, pl, pt, ro, sk, sl, sq, sr, sv, uk")
+        err("language must be one of: be, bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt, lv, mk, mt, nb, nl, pl, pt, ro, sk, sl, sq, sr, sv, uk")
     end
     if type(cfg.temperature_unit) == "string" then
         cfg.temperature_unit = string.lower(cfg.temperature_unit)

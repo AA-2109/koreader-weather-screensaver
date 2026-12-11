@@ -3,8 +3,8 @@ local codes = require("weather_codes")
 local font = require("font5x7")
 local config = require("config")
 
-run("i18n: 31 languages listed, no Russian", function()
-    assert_eq(#i18n.LANGUAGES, 31)
+run("i18n: 32 languages listed, no Russian", function()
+    assert_eq(#i18n.LANGUAGES, 32)
     for _, l in ipairs(i18n.LANGUAGES) do
         assert_true(l.code ~= "ru", "Russian must not be listed")
         assert_true(i18n.is_supported(l.code), l.code .. " not supported")
@@ -63,7 +63,7 @@ run("i18n: weather_codes.describe uses translations and unknown fallback", funct
     assert_eq(codes.describe(nil, "en"), "Unknown")
 end)
 
-run("i18n: config accepts all 31 languages, rejects Russian", function()
+run("i18n: config accepts all 32 languages, rejects Russian", function()
     for _, l in ipairs(i18n.LANGUAGES) do
         local cfg, errs = config.from_user({ language = l.code })
         assert_not_nil(cfg, "language " .. l.code .. " rejected: "

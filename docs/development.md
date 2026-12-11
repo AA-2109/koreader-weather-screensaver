@@ -127,7 +127,7 @@ verified on a real Kindle.
    follows automatically).
 3. Add the `design_<name>` UI key to `i18n.lua` (English + Polish)
    and to every language in the four group files — `test_design.lua`
-   requires a translated name in all 31 languages.
+   requires a translated name in all 32 languages.
 4. Add cases to `tests/test_design.lua` (render at 1072×1448 and
    320×240, structural differences from the other designs).
 5. Render sample PNGs for the new design and check them visually
@@ -148,7 +148,7 @@ Menu structure lives in `main.lua:addToMainMenu`. Text goes through
 `i18n.t(lang, key)` with the config's language — never through
 KOReader's gettext `_()`, and never as a hard-coded English string.
 If the item needs a new string, add the key to `i18n.lua` (English +
-Polish) and to all 31 languages in the group files, or the
+Polish) and to all 32 languages in the group files, or the
 completeness test in `test_i18n.lua` will fail. Verify menu changes
 in the emulator and add a screenshot to the run report.
 

@@ -11,6 +11,7 @@ data: −3 °C, light snow, 1072×1448) and the KOReader menu, for the README.
 | `screensaver-uk.png` | Ukrainian (native Cyrillic) |
 | `screensaver-bg.png` | Bulgarian (native Cyrillic) |
 | `screensaver-mk.png` | Macedonian (native Cyrillic) |
+| `screensaver-be.png` | Belarusian (native Cyrillic) |
 | `sample-screensaver.png` | English, small preview (536×724) |
 | `menu-submenu.png` | The Weather Screensaver submenu in KOReader (Tools tab) |
 

@@ -25,7 +25,7 @@ understand how it fits together. The user-facing guide is
 | [meta](api/meta.md) | Plugin metadata (`_meta.lua`) |
 | [config](api/config.md) | Defaults, merging, validation |
 | [locations](api/locations.md) | Preset cities, custom location, city search |
-| [i18n](api/i18n.md) | Localisation: 31 languages, English fallback |
+| [i18n](api/i18n.md) | Localisation: 32 languages, English fallback |
 | [weather](api/weather.md) | Open-Meteo URL building and response parsing |
 | [weather-codes](api/weather-codes.md) | WMO code → description and icon |
 | [json-min](api/json-min.md) | Minimal pure-Lua JSON decoder (fallback) |

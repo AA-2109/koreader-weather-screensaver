@@ -16,7 +16,7 @@ both of those modules need the same change.
 
 - `weather_codes` — `weather.describe()` delegates to
   `weather_codes.describe()` for the human-readable condition text
-  (31 languages, English fallback).
+  (32 languages, English fallback).
 - `config.lua` — only at the call site: `weather.build_url(cfg)`
   expects a **validated** config table (see `config.from_user()`).
   This module does not validate the config itself.

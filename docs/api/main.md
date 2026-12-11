@@ -193,7 +193,7 @@ Changes the plugin language and saves it.
 
 | Parameter | Type | Meaning |
 |---|---|---|
-| `code` | string | A language code from `i18n.LANGUAGES` (31 codes, e.g. `"pl"`, `"de"`, `"uk"`). Case is normalised by `config.from_user`; `"ru"` (Russian) is not in the list and is rejected. |
+| `code` | string | A language code from `i18n.LANGUAGES` (32 codes, e.g. `"pl"`, `"de"`, `"uk"`). Case is normalised by `config.from_user`; `"ru"` (Russian) is not in the list and is rejected. |
 
 **Returns:** `false` immediately (no popup, no save) when
 `i18n.is_supported(code)` is false; otherwise `true` on a successful
@@ -466,7 +466,7 @@ means Tools page 2, right after the “More tools” row), not under
 |---|---|
 | Update weather screensaver now | `updateNow()` |
 | Set location: \<name\> (dynamic `text_func`) | Submenu: **Search city…**, separator, the 10 presets from `locations.list()` (each with a checkmark on the current coordinates), separator, **Custom location…** |
-| Language… | Submenu with all 31 languages from `i18n.LANGUAGES` (`"Name (code)"`, checkmark on the current one) → `setLanguage(code)` |
+| Language… | Submenu with all 32 languages from `i18n.LANGUAGES` (`"Name (code)"`, checkmark on the current one) → `setLanguage(code)` |
 | Design… | Submenu with the 3 designs from `config.DESIGNS` (translated names), checkmark on the current one → `setDesign(design)` |
 | Show current settings | Popup with location, timezone, size, units, design (translated name) and output path |
 

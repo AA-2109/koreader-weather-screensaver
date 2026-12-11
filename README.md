@@ -12,7 +12,7 @@ KOReader sleep-screen image.
   as well as on a 1404×1872 Kobo Elipsa. 1072×1448 (Paperwhite 4) is
   only the fallback when KOReader cannot report a size.
 - **Units (default):** °C, km/h
-- **Language (default):** Polish (`pl`) — 31 European languages, Russian excluded
+- **Language (default):** Polish (`pl`) — 32 European languages, Russian excluded
 - **Design (default):** Classic — 3 layouts to choose from
 
 The image shows the current temperature (big), condition, feels-like
@@ -99,10 +99,10 @@ next day, not at 10:00 sharp.
 
 ## Language
 
-The plugin speaks 31 European languages — every menu, dialog, popup
+The plugin speaks 32 European languages — every menu, dialog, popup
 and the screensaver itself:
 
-bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt,
+be, bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt,
 lv, mk, mt, nb, nl, pl, pt, ro, sk, sl, sq, sr, sv, uk.
 
 Russian is deliberately not included. Change the language from the
@@ -113,7 +113,7 @@ time you open it, and to the screensaver on the next Update.
 Note on the screensaver text: the 5×7 bitmap font has no glyphs for
 accents or Greek, so those are transliterated on the image
 (é → E, ü → U, Θ → TH) instead of showing “?”. Cyrillic
-(Ukrainian, Bulgarian, Macedonian) has native glyphs in the font. Menus and
+(Ukrainian, Bulgarian, Macedonian, Belarusian) has native glyphs in the font. Menus and
 dialogs use KOReader's own font and show the native script. Polish
 letters keep their proper glyphs.
 
@@ -157,7 +157,7 @@ These are all set from the KOReader menu, no file editing needed —
   timezone. The choice is saved in KOReader settings and used by the
   next **Update weather screensaver now**. Invalid coordinates are
   rejected with a message and the previous location is kept.
-- **Language…** — 31 languages, see [Language](#language).
+- **Language…** — 32 languages, see [Language](#language).
 - **Design…** — Classic / Minimal / Forecast, see
   [Designs](#designs).
 - **Auto-update…** — turn **Automatic updates** on or off, and set
@@ -179,7 +179,7 @@ ways:
       longitude = 21.01,
       timezone = "Europe/Warsaw",
       location_name = "Warszawa",
-      language = "pl",               -- one of 31 codes: bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt, lv, mk, mt, nb, nl, pl, pt, ro, sk, sl, sq, sr, sv, uk (no Russian)
+      language = "pl",               -- one of 32 codes: be, bg, bs, cs, da, de, el, en, es, et, fi, fr, ga, hr, hu, is, it, lt, lv, mk, mt, nb, nl, pl, pt, ro, sk, sl, sq, sr, sv, uk (no Russian)
       design = "classic",            -- "classic", "minimal" or "forecast"
       temperature_unit = "celsius",  -- "celsius" or "fahrenheit"
       wind_speed_unit = "kmh",       -- "kmh", "ms", "mph" or "kn"
@@ -247,14 +247,14 @@ weather_screensaver.koplugin/
 ├── _meta.lua            # plugin metadata (name/fullname/description)
 ├── main.lua             # KOReader entry point (menu only — thin glue)
 ├── locations.lua        # preset cities + custom-location parsing + city search (pure Lua)
-├── i18n.lua             # localisation: 31 languages, English fallback (pure Lua)
+├── i18n.lua             # localisation: 32 languages, English fallback (pure Lua)
 ├── i18n_west.lua        # translations: de, fr, es, pt, it, nl, ga
 ├── i18n_north.lua       # translations: da, sv, fi, nb, is, et, lv, lt
 ├── i18n_central.lua     # translations: cs, sk, hu, ro, hr, sl, sq, bs, sr
 ├── i18n_east.lua        # translations: el, bg, mk, uk, mt
 ├── config.lua           # defaults + validation (pure Lua)
 ├── weather.lua          # Open-Meteo URL + response parsing (pure Lua)
-├── weather_codes.lua    # WMO code → description/icon, 31 languages (pure Lua)
+├── weather_codes.lua    # WMO code → description/icon, 32 languages (pure Lua)
 ├── json_min.lua         # minimal pure-Lua JSON decoder (fallback)
 ├── png.lua             # pure-Lua grayscale PNG encoder (pure Lua)
 ├── font5x7.lua          # built-in 5×7 bitmap font + transliteration (pure Lua)
@@ -281,7 +281,7 @@ python3 tests/test_png_python.py  # independent PNG validation (zlib/CRC)
 
 Coverage: Open-Meteo parsing (valid / missing fields / API error
 object), weather-code mapping (all 29 documented WMO codes, unknown
-fallback, 31 languages), PNG encoder (signature, IHDR, grayscale, CRC32 /
+fallback, 32 languages), PNG encoder (signature, IHDR, grayscale, CRC32 /
 Adler-32 against known values, stored-block round-trip incl. >64 KiB,
 invalid arguments), layout (no text overflow at 1072×1448, with the
 longest Polish descriptions, and at 320×240 — for every design, in every
@@ -301,8 +301,8 @@ CI (`.github/workflows/test.yml`) runs both commands on every push/PR.
 
 ## Limitations
 
-- Bitmap font: blocky, non-antialiased; ASCII + Polish letters + ° have
-  real glyphs, other accented/Greek letters are transliterated
+- Bitmap font: blocky, non-antialiased; ASCII + Polish letters + ° and
+  Cyrillic have real glyphs, other accented/Greek letters are transliterated
   to Latin on the image (see [Language](#language)). Lowercase letters
   reuse the uppercase glyphs.
 - PNGs use DEFLATE *stored* (uncompressed) blocks, so files are large
