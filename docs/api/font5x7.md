@@ -57,7 +57,7 @@ font.transliterate(text) --> string
 
 | Parameter | Type | Meaning | Valid range |
 |---|---|---|---|
-| `text` | string | Text in any of the 31 supported languages | Any string |
+| `text` | string | Text in any of the 32 supported languages | Any string |
 
 **Returns:** a string in which every character the font cannot draw has been replaced by its Latin transliteration. The rules, in order, per character:
 
@@ -119,7 +119,7 @@ font.draw(canvas, text, x, y, scale, color) --> number  -- x just past the last 
 | Parameter | Type | Meaning | Valid range |
 |---|---|---|---|
 | `canvas` | table | Canvas with a `set(x, y, color)` method | Must implement `set`; see the canvas contract above |
-| `text` | string | Text to draw (any of the 31 supported languages) | Any string |
+| `text` | string | Text to draw (any of the 32 supported languages) | Any string |
 | `x`, `y` | number | Top-left corner of the first character cell | Any numbers; the canvas clips out-of-bounds pixels |
 | `scale` | number | Integer scale factor (optional) | Integer `>= 1`; defaults to `1` |
 | `color` | number | Gray value to draw with (optional) | `0..255`; defaults to `0` (black) |

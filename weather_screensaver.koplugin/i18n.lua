@@ -86,6 +86,10 @@ i18n.UI_KEYS = {
     "auto_update_time_unavailable", "auto_update_label",
     "auto_update_time_label", "next_update_label", "last_update_label",
     "auto_update_on", "auto_update_off",
+    "auto_update_schedule", "auto_update_schedule_daily",
+    "auto_update_interval_1h", "auto_update_interval_6h",
+    "auto_update_interval_12h", "auto_update_interval_24h",
+    "auto_update_schedule_label",
 }
 
 i18n.LABEL_KEYS = { "feels_like", "humidity", "wind", "pressure",
@@ -152,6 +156,13 @@ local EN = {
         last_update_label = "Last automatic update: ",
         auto_update_on = "On",
         auto_update_off = "Off",
+        auto_update_schedule = "Update schedule…",
+        auto_update_schedule_daily = "Daily at a set time",
+        auto_update_interval_1h = "Every hour",
+        auto_update_interval_6h = "Every 6 hours",
+        auto_update_interval_12h = "Every 12 hours",
+        auto_update_interval_24h = "Every 24 hours",
+        auto_update_schedule_label = "Schedule: ",
     },
     labels = {
         feels_like = "Feels like",
@@ -264,6 +275,13 @@ local function ensure_loaded()
             last_update_label = "Ostatnia aktualizacja automatyczna: ",
             auto_update_on = "Włączona",
             auto_update_off = "Wyłączona",
+            auto_update_schedule = "Harmonogram aktualizacji…",
+            auto_update_schedule_daily = "Codziennie o ustalonej godzinie",
+            auto_update_interval_1h = "Co godzinę",
+            auto_update_interval_6h = "Co 6 godzin",
+            auto_update_interval_12h = "Co 12 godzin",
+            auto_update_interval_24h = "Co 24 godziny",
+            auto_update_schedule_label = "Harmonogram: ",
         },
         labels = {
             feels_like = "Odczuwalna",

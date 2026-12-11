@@ -5,15 +5,18 @@ dependencies, fully unit-tested).
 The plugin updates automatically in exactly two situations, and never
 in a loop:
 
-  1. Daily schedule — once a day at the configured time
-     (`auto_update_time`, default "10:00"), but only when the device
-     is awake and Wi-Fi is connected at that moment. If Wi-Fi is off
-     or the device is asleep, that day's update is simply skipped —
-     there is no retry, no queue, no catch-up. The next attempt is
-     the next day's scheduled time.
+  1. Scheduled — either once a day at the configured time
+     (`auto_update_time`, default "10:00") when `auto_update_interval`
+     is 0, or every N hours (`auto_update_interval` = 1, 6, 12 or 24)
+     — but only when the device is awake and Wi-Fi is connected at
+     that moment. If Wi-Fi is off or the device is asleep, that
+     attempt is simply skipped: there is no retry, no queue, no
+     catch-up, and the last good image is kept. The next attempt is
+     one interval later.
   2. On resume — when the reader wakes up and is being used again,
      if Wi-Fi is connected and the last automatic update is older
-     than MIN_INTERVAL_S. This is the "reader is used" case: fresh
+     than the schedule gap (the interval in interval mode, otherwise
+     MIN_INTERVAL_S). This is the "reader is used" case: fresh
      weather when it matters, without updating on every single wake.
 
 While the device is suspended, no Lua code runs, so nothing can loop:
@@ -31,6 +34,39 @@ autoupdate.MIN_INTERVAL_S = 3600
 
 --- Default daily update time ("HH:MM").
 autoupdate.DEFAULT_TIME = "10:00"
+
+--- Allowed update intervals in hours (0 = daily at auto_update_time).
+autoupdate.INTERVALS_H = { 1, 6, 12, 24 }
+
+--- Whether `hours` is an allowed interval (0 = daily, or 1/6/12/24).
+function autoupdate.is_interval(hours)
+    if hours == 0 then return true end
+    for _, h in ipairs(autoupdate.INTERVALS_H) do
+        if h == hours then return true end
+    end
+    return false
+end
+
+--- Interval in seconds for a valid interval in hours (nil otherwise).
+function autoupdate.interval_seconds(hours)
+    if not autoupdate.is_interval(hours) or hours == 0 then return nil end
+    return hours * 3600
+end
+
+--- Unix timestamp of the next interval attempt.
+-- One interval after the last automatic update, or one interval from
+-- now when there is no last update or it is already overdue.
+-- @return timestamp | nil (nil when hours is not a valid interval)
+function autoupdate.next_interval_at(last_ts, hours, now_ts)
+    local interval_s = autoupdate.interval_seconds(hours)
+    if not interval_s then return nil end
+    now_ts = now_ts or os.time()
+    if type(last_ts) == "number" and last_ts > 0
+        and last_ts + interval_s > now_ts then
+        return last_ts + interval_s
+    end
+    return now_ts + interval_s
+end
 
 --- Parse a "HH:MM" time string.
 -- @return hour, minute | nil, "time must be HH:MM, e.g. 10:00"

@@ -66,36 +66,41 @@ Three screensaver layouts, switchable from the menu
 - **Forecast** — one big "today" (icon, huge temperature, condition) and a 4-day grid below it, each day taking a quarter of the width.
 
 The design is saved with the other settings; changing it takes effect on the next Update.
-Design names are translated into all 31 supported languages.
+Design names are translated into all 32 supported languages.
 
 ## Automatic updates
 
 The plugin can update the weather by itself — off by default. Turn it
 on from the menu: ≡ → Tools → Weather Screensaver →
-**Auto-update… → Automatic updates**. The daily time is set in the
-same submenu (**Update time…**, default 10:00, local device time).
+**Auto-update… → Automatic updates**. The schedule is set in the
+same submenu (**Update schedule…**):
+
+- **Daily at a set time** (default) — once a day at the time set in
+  **Update time…** (default 10:00, local device time).
+- **Every hour / 6 / 12 / 24 hours** — one attempt per interval.
 
 It updates in exactly two situations, and never in a loop:
 
-1. **Once a day at the set time** — but only if the reader is awake
-   and Wi-Fi is connected at that moment. If Wi-Fi is off, or the
-   reader is asleep at 10:00, that day's update is simply skipped:
-   no retry, no queue, no catch-up. The next attempt is tomorrow at
-   the set time.
+1. **On schedule** — but only if the reader is awake and Wi-Fi is
+   connected at that moment. If Wi-Fi is off, or the reader is asleep
+   when an attempt is due, that attempt is simply skipped: no retry,
+   no queue, no catch-up, and the last good image is kept. The next
+   attempt is one interval (or one day) later.
 2. **When you wake the reader up** — if Wi-Fi is connected and the
-   last automatic update is more than an hour old, it updates once
-   so you get fresh weather when you start reading.
+   last automatic update is older than the schedule gap (the interval
+   in interval mode, otherwise an hour), it updates once so you get
+   fresh weather when you start reading.
 
 A failed automatic update never shows a popup and never touches the
 last good image — it just waits for the next trigger. Automatic
 updates never turn Wi-Fi on or ask you anything; they only run when
 Wi-Fi is already connected. **Show current settings** shows whether
-auto-update is on, the set time, the next scheduled update and the
+auto-update is on, the schedule, the next scheduled update and the
 last automatic update.
 
-Note: while the reader sleeps, no code runs — so if it is asleep at
-10:00, the update happens on the next wake-up (if Wi-Fi is up) or the
-next day, not at 10:00 sharp.
+Note: while the reader sleeps, no code runs — so if it is asleep when
+an update is due, the update happens on the next wake-up (if Wi-Fi is
+up) or at the next scheduled attempt, not at the due time sharp.
 
 ## Language
 
@@ -191,6 +196,8 @@ ways:
       show_daily = true,
       auto_update = false,           -- automatic updates on/off
       auto_update_time = "10:00",    -- daily update time, HH:MM, local time
+      auto_update_interval = 0,      -- 0 = daily at the time above;
+                                      -- else every N hours: 1, 6, 12 or 24
   }
   ```
 - Or change the defaults in `config.lua` before copying the plugin over.

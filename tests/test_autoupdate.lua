@@ -103,4 +103,62 @@ run("autoupdate: defaults are off, 10:00, never updated", function()
     assert_eq(cfg.auto_update, false)
     assert_eq(cfg.auto_update_time, "10:00")
     assert_eq(cfg.last_auto_update, 0)
+    assert_eq(cfg.auto_update_interval, 0)
+end)
+
+run("autoupdate: is_interval accepts 0/1/6/12/24 only", function()
+    for _, h in ipairs({ 0, 1, 6, 12, 24 }) do
+        assert_true(autoupdate.is_interval(h), "interval " .. h)
+    end
+    for _, h in ipairs({ 2, 3, 25, -1, 1.5, "6", nil }) do
+        assert_true(not autoupdate.is_interval(h), "not interval " .. tostring(h))
+    end
+end)
+
+run("autoupdate: interval_seconds converts hours, nil otherwise", function()
+    assert_eq(autoupdate.interval_seconds(1), 3600)
+    assert_eq(autoupdate.interval_seconds(6), 6 * 3600)
+    assert_eq(autoupdate.interval_seconds(24), 24 * 3600)
+    assert_nil(autoupdate.interval_seconds(0))
+    assert_nil(autoupdate.interval_seconds(2))
+    assert_nil(autoupdate.interval_seconds("6"))
+end)
+
+run("autoupdate: next_interval_at is one interval after last", function()
+    -- Last update 2h ago, 6h interval: next is 4h from now.
+    local last = NOW_0900 - 2 * 3600
+    assert_eq(autoupdate.next_interval_at(last, 6, NOW_0900),
+        NOW_0900 + 4 * 3600)
+    -- No last update: one interval from now.
+    assert_eq(autoupdate.next_interval_at(0, 1, NOW_0900), NOW_0900 + 3600)
+    assert_eq(autoupdate.next_interval_at(nil, 24, NOW_0900),
+        NOW_0900 + 24 * 3600)
+    -- Overdue last update (30h ago, 24h interval): one interval from now.
+    assert_eq(autoupdate.next_interval_at(NOW_0900 - 30 * 3600, 24, NOW_0900),
+        NOW_0900 + 24 * 3600)
+    -- Daily mode (0) and bad intervals have no next interval time.
+    assert_nil(autoupdate.next_interval_at(last, 0, NOW_0900))
+    assert_nil(autoupdate.next_interval_at(last, 2, NOW_0900))
+end)
+
+run("autoupdate: should_update honours the interval gap", function()
+    -- 24h interval, last update 23h ago: not due; 25h ago: due.
+    assert_true(not autoupdate.should_update(NOW_0900 - 23 * 3600, NOW_0900, 24 * 3600))
+    assert_true(autoupdate.should_update(NOW_0900 - 25 * 3600, NOW_0900, 24 * 3600))
+end)
+
+run("autoupdate: config accepts interval schedules", function()
+    for _, h in ipairs({ 0, 1, 6, 12, 24 }) do
+        local cfg = config.from_user({ auto_update_interval = h })
+        assert_not_nil(cfg)
+        assert_eq(cfg.auto_update_interval, h)
+    end
+end)
+
+run("autoupdate: config rejects bad intervals", function()
+    for _, h in ipairs({ 2, 25, -1, 1.5, "6" }) do
+        local cfg, errs = config.from_user({ auto_update_interval = h })
+        assert_nil(cfg)
+        assert_contains(table.concat(errs, "; "), "auto_update_interval")
+    end
 end)

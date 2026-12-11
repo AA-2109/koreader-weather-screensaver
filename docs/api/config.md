@@ -27,7 +27,7 @@ from `config.DEFAULTS`):
 | `longitude` | number | `21.01` | Location longitude, decimal degrees, −180…180 |
 | `timezone` | string | `"Europe/Warsaw"` | IANA timezone, non-empty |
 | `location_name` | string | `"Warszawa"` | Display name, non-empty |
-| `language` | string | `"pl"` | One of the 31 supported language codes (see below) |
+| `language` | string | `"pl"` | One of the 32 supported language codes (see below) |
 | `temperature_unit` | string | `"celsius"` | `"celsius"` or `"fahrenheit"` |
 | `wind_speed_unit` | string | `"kmh"` | `"kmh"`, `"ms"`, `"mph"` or `"kn"` |
 | `screen_width` | integer | `0` | Render width in px: `0` = auto (device size), else 100…4000 |
@@ -137,7 +137,7 @@ returns one error string per bad field, not just the first.
   - `longitude` must be a number between −180 and 180 (inclusive).
   - `timezone` must be a non-empty string.
   - `location_name` must be a non-empty string.
-  - `language` must be one of the 31 supported codes (below).
+  - `language` must be one of the 32 supported codes (below).
   - `temperature_unit` must be `"celsius"` or `"fahrenheit"`.
   - `wind_speed_unit` must be `"kmh"`, `"ms"`, `"mph"` or `"kn"`.
   - `screen_width` and `screen_height` must each be `0` (auto) or an

@@ -46,6 +46,7 @@ config.DEFAULTS = {
     design = "classic",
     auto_update = false,
     auto_update_time = autoupdate.DEFAULT_TIME,
+    auto_update_interval = 0, -- 0 = daily at auto_update_time; else hours (1/6/12/24)
     last_auto_update = 0,
 }
 
@@ -171,6 +172,9 @@ function config.validate(cfg)
             -- Normalise "9:5" to "09:05" so the stored value is canonical.
             cfg.auto_update_time = autoupdate.format_time(hour, minute)
         end
+    end
+    if not autoupdate.is_interval(cfg.auto_update_interval) then
+        err("auto_update_interval must be 0 (daily) or 1, 6, 12, 24 (hours)")
     end
     if not is_number(cfg.last_auto_update) or cfg.last_auto_update < 0 then
         err("last_auto_update must be a unix timestamp >= 0")

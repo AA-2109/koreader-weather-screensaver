@@ -97,7 +97,7 @@ language.
 - **Parameters:**
   - `code` — `number|nil|any`. A WMO weather code, e.g. `71`. Any
     non-number (including `nil` and strings) is treated as unknown.
-  - `lang` — `string|nil`. A language code from the 31 supported by
+  - `lang` — `string|nil`. A language code from the 32 supported by
     `i18n` (e.g. `"pl"`, `"de"`, `"en"`). Any other value falls back
     to English.
 - **Returns:** `string` — the description. Never `nil`, never raises.

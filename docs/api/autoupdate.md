@@ -8,15 +8,17 @@ fully unit-tested in `tests/test_autoupdate.lua`.
 Decide *when* an automatic update may happen. The plugin updates
 automatically in exactly two situations, and never in a loop:
 
-1. **Daily schedule** — once a day at the configured time
-   (`auto_update_time`, default `"10:00"`), but only when the device
-   is awake and Wi-Fi is connected at that moment. If Wi-Fi is off or
-   the device is asleep, that day's update is simply skipped — no
-   retry, no queue, no catch-up. The next attempt is the next day's
-   scheduled time.
+1. **On schedule** — either once a day at the configured time
+   (`auto_update_time`, default `"10:00"`) when `auto_update_interval`
+   is 0, or every N hours (`auto_update_interval` = 1, 6, 12 or 24) —
+   but only when the device is awake and Wi-Fi is connected at that
+   moment. If Wi-Fi is off or the device is asleep, that attempt is
+   simply skipped — no retry, no queue, no catch-up, and the last good
+   image is kept. The next attempt is one interval (or one day) later.
 2. **On resume** — when the reader wakes up and is being used again,
    if Wi-Fi is connected and the last automatic update is older than
-   `MIN_INTERVAL_S`. Fresh weather when it matters, without updating
+   the schedule gap (the interval in interval mode, otherwise
+   `MIN_INTERVAL_S`). Fresh weather when it matters, without updating
    on every single wake.
 
 While the device is suspended, no Lua code runs, so nothing can loop:
@@ -108,6 +110,36 @@ last update (`last_ts` is 0, nil, or not a number), or when the last
 one is at least `min_interval_s` (default `MIN_INTERVAL_S`) old.
 `now_ts` defaults to the current time.
 
+### `autoupdate.is_interval(hours)`
+
+```lua
+autoupdate.is_interval(hours) --> boolean
+```
+
+Whether `hours` is an allowed update interval: 0 (daily at
+`auto_update_time`) or 1, 6, 12, 24. Anything else is rejected by
+`config` validation.
+
+### `autoupdate.interval_seconds(hours)`
+
+```lua
+autoupdate.interval_seconds(hours) --> seconds | nil
+```
+
+The interval in seconds for a valid interval in hours (`nil` for
+0/daily and for invalid values).
+
+### `autoupdate.next_interval_at(last_ts, hours, now_ts)`
+
+```lua
+autoupdate.next_interval_at(last_ts, hours, now_ts) --> timestamp | nil
+```
+
+Unix timestamp of the next interval attempt: one interval after the
+last automatic update, or one interval from now when there is no last
+update or it is already overdue. `nil` when `hours` is not a valid
+interval. `now_ts` defaults to the current time.
+
 ## Examples
 
 ### When is the next 10:00?
@@ -141,10 +173,11 @@ assert(autoupdate.should_update(now - 7200, now))   -- 2 h ago: due
 
 ## Notes / Caveats
 
-- **No retry, by design.** A missed daily update (no Wi-Fi, device
-  asleep) is not queued. The timer is rescheduled for the next day
-  before the update is even attempted, so a failure can never lose
-  tomorrow's update or pile up attempts.
+- **No retry, by design.** A missed scheduled attempt (no Wi-Fi,
+  device asleep) is not queued, and the last good image is kept. The
+  timer is rescheduled for the next attempt before the update is even
+  attempted, so a failure can never lose the next attempt or pile up
+  attempts.
 - **Suspended means stopped.** On Kindle, Lua does not run while the
   device sleeps, so the daily timer cannot fire at 10:00 if the
   reader is asleep then — the update happens on the next wake

@@ -356,11 +356,12 @@ both are set to `nil` and the timer is unscheduled.
 function WeatherScreensaver:scheduleAutoUpdate() --> boolean
 ```
 
-Schedule the next daily update at `cfg.auto_update_time` via
-`UIManager:scheduleIn`. Returns `false` when auto-update is off,
-the time is invalid, or `UIManager` is unavailable. Any previously
-scheduled timer is unscheduled first, so there is never more than
-one daily timer.
+Schedule the next automatic update via `UIManager:scheduleIn`: one
+interval from now in interval mode (`auto_update_interval` > 0),
+otherwise the next daily occurrence of `cfg.auto_update_time`.
+Returns `false` when auto-update is off, the time is invalid, or
+`UIManager` is unavailable. Any previously scheduled timer is
+unscheduled first, so there is never more than one timer.
 
 ### `WeatherScreensaver:unscheduleAutoUpdate()`
 
@@ -368,7 +369,7 @@ one daily timer.
 function WeatherScreensaver:unscheduleAutoUpdate()
 ```
 
-Cancel the daily timer, if any (`UIManager:unschedule`). Safe to
+Cancel the auto-update timer, if any (`UIManager:unschedule`). Safe to
 call when nothing is scheduled or when `UIManager` is unavailable.
 
 ### `WeatherScreensaver:_onAutoUpdateTimer()`
@@ -377,8 +378,8 @@ call when nothing is scheduled or when `UIManager` is unavailable.
 function WeatherScreensaver:_onAutoUpdateTimer()
 ```
 
-Timer callback: reschedules the next daily update **first** (so a
-failure here never loses tomorrow's update), then calls
+Timer callback: reschedules the next update **first** (so a
+failure here never loses the next attempt), then calls
 `maybeAutoUpdate()`.
 
 ### `WeatherScreensaver:_onResume()` / `_onSuspend()`
@@ -404,9 +405,10 @@ One automatic update attempt. Silent: no popups, no Wi-Fi prompts,
 no retries. Returns `true` only when the image was actually updated.
 Skips (returns `false`) when auto-update is off, Wi-Fi is not
 connected (`koreader_adapter.is_online()`), or the last automatic
-update is younger than `autoupdate.MIN_INTERVAL_S` (1 hour). On
-success it records `last_auto_update = os.time()` in the saved
-settings.
+update is younger than the schedule gap (the interval in interval
+mode, otherwise `autoupdate.MIN_INTERVAL_S`, 1 hour). A skipped
+attempt keeps the last good image. On success it records
+`last_auto_update = os.time()` in the saved settings.
 
 ### `WeatherScreensaver:performUpdate(cfg)`
 
@@ -429,6 +431,18 @@ Turn automatic updates on or off: saves `auto_update` in the
 settings, then calls `setEventHandlers()` to (un)register the
 handlers and timer. Returns `false` when the config is invalid or
 cannot be saved.
+
+### `WeatherScreensaver:setAutoUpdateInterval(hours)`
+
+```lua
+function WeatherScreensaver:setAutoUpdateInterval(hours) --> boolean
+```
+
+Set the automatic-update schedule: 0 = daily at `auto_update_time`,
+otherwise an interval in hours (1, 6, 12 or 24). Saves
+`auto_update_interval` in the settings and reschedules the timer.
+Returns `false` when the value is rejected by config validation or
+cannot be saved; the old schedule stays.
 
 ### `WeatherScreensaver:setAutoUpdateTimeDialog()`
 
@@ -468,7 +482,8 @@ means Tools page 2, right after the “More tools” row), not under
 | Set location: \<name\> (dynamic `text_func`) | Submenu: **Search city…**, separator, the 10 presets from `locations.list()` (each with a checkmark on the current coordinates), separator, **Custom location…** |
 | Language… | Submenu with all 32 languages from `i18n.LANGUAGES` (`"Name (code)"`, checkmark on the current one) → `setLanguage(code)` |
 | Design… | Submenu with the 3 designs from `config.DESIGNS` (translated names), checkmark on the current one → `setDesign(design)` |
-| Show current settings | Popup with location, timezone, size, units, design (translated name) and output path |
+| Auto-update… | Submenu: **Automatic updates** (toggle → `setAutoUpdate`), **Update schedule…** (submenu: Daily at a set time / Every hour / 6 / 12 / 24 hours, checkmark on the current one → `setAutoUpdateInterval`), **Update time…** (dialog → `setAutoUpdateTimeDialog`, daily mode only) |
+| Show current settings | Popup with location, timezone, size, units, design (translated name), auto-update state, schedule, next and last automatic update, and output path |
 
 The menu language is read once at build time from `getConfig()`
 (`lang = menu_cfg.language`, `"en"` if the config is invalid); each
@@ -485,6 +500,7 @@ menu_items.weather_screensaver = {
         { text_func = ..., sub_item_table = location_items },
         { text = "Language…", sub_item_table = language_items },
         { text = "Design…", sub_item_table = design_items },
+        { text = "Auto-update…", sub_item_table = auto_update_items },
         { text = "Show current settings", callback = ... },
     },
 }

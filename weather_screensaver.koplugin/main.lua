@@ -71,17 +71,25 @@ function WeatherScreensaver:unscheduleAutoUpdate()
     end
 end
 
---- Schedule the next daily update at cfg.auto_update_time.
+--- Schedule the next automatic update: one interval from now in
+-- interval mode (auto_update_interval > 0), otherwise the next daily
+-- occurrence of cfg.auto_update_time.
 -- Returns false when auto-update is off or UIManager is unavailable.
 function WeatherScreensaver:scheduleAutoUpdate()
     local ok_ui, UIManager = pcall(require, "ui/uimanager")
     if not (ok_ui and UIManager) then return false end
     local cfg = self:getConfig()
     if not cfg or not cfg.auto_update then return false end
-    local hour, minute = autoupdate.parse_time(cfg.auto_update_time)
-    if not hour then return false end
+    local delay
+    if cfg.auto_update_interval and cfg.auto_update_interval > 0 then
+        delay = autoupdate.interval_seconds(cfg.auto_update_interval)
+    else
+        local hour, minute = autoupdate.parse_time(cfg.auto_update_time)
+        if not hour then return false end
+        delay = autoupdate.seconds_until_next(hour, minute)
+    end
+    if not delay then return false end
     self:unscheduleAutoUpdate()
-    local delay = autoupdate.seconds_until_next(hour, minute)
     UIManager:scheduleIn(delay, self._onAutoUpdateTimer, self)
     return true
 end
@@ -108,12 +116,19 @@ end
 --- One automatic update attempt. Silent: no popups, no Wi-Fi prompts,
 -- no retries. Returns true only when the image was actually updated.
 -- Skips when auto-update is off, Wi-Fi is not connected, or the last
--- automatic update is younger than autoupdate.MIN_INTERVAL_S.
+-- automatic update is younger than the schedule gap (the interval in
+-- interval mode, otherwise autoupdate.MIN_INTERVAL_S). A skipped
+-- attempt keeps the last good image; the next attempt is one interval
+-- (or one day) later.
 function WeatherScreensaver:maybeAutoUpdate()
     local cfg = self:getConfig()
     if not cfg or not cfg.auto_update then return false end
     if not koreader_adapter.is_online() then return false end
-    if not autoupdate.should_update(cfg.last_auto_update) then
+    local gap = autoupdate.MIN_INTERVAL_S
+    if cfg.auto_update_interval and cfg.auto_update_interval > 0 then
+        gap = autoupdate.interval_seconds(cfg.auto_update_interval)
+    end
+    if not autoupdate.should_update(cfg.last_auto_update, nil, gap) then
         return false
     end
     local ok = self:performUpdate(cfg)
@@ -200,6 +215,29 @@ function WeatherScreensaver:setAutoUpdate(enabled)
         return false
     end
     self:setEventHandlers()
+    return true
+end
+
+--- Set the automatic-update schedule: 0 = daily at auto_update_time,
+-- otherwise an interval in hours (1, 6, 12 or 24). Saves the setting
+-- and reschedules the timer; an invalid value is rejected by
+-- config validation and the old schedule stays.
+function WeatherScreensaver:setAutoUpdateInterval(hours)
+    local stored = koreader_adapter.load_settings(config.DEFAULTS)
+    stored.auto_update_interval = hours
+    local cfg, errs = config.from_user(stored)
+    if not cfg then
+        koreader_adapter.show_message(
+            T(stored, "bad_config") .. table.concat(errs, "; "))
+        return false
+    end
+    local ok, save_err = koreader_adapter.save_settings(cfg)
+    if not ok then
+        koreader_adapter.show_message(
+            T(cfg, "could_not_save") .. tostring(save_err))
+        return false
+    end
+    self:scheduleAutoUpdate()
     return true
 end
 
@@ -570,6 +608,23 @@ function WeatherScreensaver:addToMainMenu(menu_items)
             end,
         }
     end
+    local schedule_items = {}
+    for _, hours in ipairs({ 0, 1, 6, 12, 24 }) do
+        local entry = hours -- capture per iteration
+        local key = entry == 0 and "auto_update_schedule_daily"
+            or "auto_update_interval_" .. entry .. "h"
+        schedule_items[#schedule_items + 1] = {
+            text = MT(key),
+            checked_func = function()
+                local cfg = self:getConfig()
+                return cfg ~= nil
+                    and (cfg.auto_update_interval or 0) == entry
+            end,
+            callback = function()
+                self:setAutoUpdateInterval(entry)
+            end,
+        }
+    end
     local auto_update_items = {
         {
             text = MT("auto_update_toggle"),
@@ -581,6 +636,10 @@ function WeatherScreensaver:addToMainMenu(menu_items)
                 local cfg = self:getConfig()
                 self:setAutoUpdate(cfg == nil or not cfg.auto_update)
             end,
+        },
+        {
+            text = MT("auto_update_schedule"),
+            sub_item_table = schedule_items,
         },
         {
             text_func = function()
@@ -633,8 +692,23 @@ function WeatherScreensaver:addToMainMenu(menu_items)
                             T(cfg, "bad_config") .. cfg_err)
                         return
                     end
-                    local next_ts = autoupdate.next_update_at(
-                        cfg.auto_update_time)
+                    local interval = cfg.auto_update_interval or 0
+                    local schedule_txt
+                    if interval > 0 then
+                        schedule_txt = i18n.t(cfg.language,
+                            "auto_update_interval_" .. interval .. "h")
+                    else
+                        schedule_txt = i18n.t(cfg.language,
+                            "auto_update_schedule_daily")
+                    end
+                    local next_ts
+                    if interval > 0 then
+                        next_ts = autoupdate.next_interval_at(
+                            cfg.last_auto_update, interval)
+                    else
+                        next_ts = autoupdate.next_update_at(
+                            cfg.auto_update_time)
+                    end
                     local next_txt = next_ts
                         and os.date("%Y-%m-%d %H:%M", next_ts) or "—"
                     local last_txt = cfg.last_auto_update > 0
@@ -650,8 +724,10 @@ function WeatherScreensaver:addToMainMenu(menu_items)
                         .. T(cfg, "auto_update_label")
                         .. (cfg.auto_update and T(cfg, "auto_update_on")
                             or T(cfg, "auto_update_off")) .. "\n"
-                        .. T(cfg, "auto_update_time_label")
-                        .. cfg.auto_update_time .. "\n"
+                        .. T(cfg, "auto_update_schedule_label")
+                        .. schedule_txt .. "\n"
+                        .. (interval == 0 and (T(cfg, "auto_update_time_label")
+                            .. cfg.auto_update_time .. "\n") or "")
                         .. T(cfg, "next_update_label") .. next_txt .. "\n"
                         .. T(cfg, "last_update_label") .. last_txt .. "\n"
                         .. T(cfg, "output_label") .. cfg.output_path)

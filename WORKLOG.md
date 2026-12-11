@@ -1090,7 +1090,7 @@ light snow), both fixed locally (not pushed):
   tag v0.3, target main @ 1e0675f9, title v0.3, assets: the zip + SHA256SUMS.txt
   + MD5SUMS.txt.
 
-## README/docs brought current (2026-12-11, NOT yet pushed)
+## README/docs brought current (2026-12-11, pushed in 8c99ee28)
 
 - Artem asked to update the README and docs to include the latest changes.
   Audit found these stale bits and fixed them:
@@ -1114,3 +1114,43 @@ light snow), both fixed locally (not pushed):
   docs/screenshots/ on GitHub yet, so linking it would be a broken link.
   Upload it first, then add the line.
 - Tests re-run after the edits: 128 passed, 0 failed.
+
+## Auto-update interval schedules (2026-12-11, NOT yet pushed)
+
+- Artem asked for an auto-update schedule toggle: every 1 hour or every
+  24 hours, trying Wi-Fi and failing silently (keeping the old weather)
+  when it is unavailable.
+- Implemented: new config `auto_update_interval` (0 = daily at
+  `auto_update_time`, the previous behaviour and default; else 1, 6, 12
+  or 24 hours — validated in config). Pure logic in autoupdate.lua:
+  `INTERVALS_H`, `is_interval`, `interval_seconds`, `next_interval_at`
+  (one interval after the last update, or one interval from now when
+  overdue/never). main.lua: `scheduleAutoUpdate` schedules one interval
+  out in interval mode; `maybeAutoUpdate` uses the interval as the
+  minimum gap; timer callback still reschedules first. A missed attempt
+  (no Wi-Fi / asleep) is skipped silently with no retry, no queue, no
+  catch-up — the next attempt is one interval later; the resume trigger
+  still fires when the reader wakes with Wi-Fi and an overdue update.
+- Menu: Auto-update… gained an "Update schedule…" submenu (Daily at a
+  set time / Every hour / Every 6 hours / Every 12 hours / Every 24
+  hours, checkmark on the current one) via new `setAutoUpdateInterval`.
+  "Update time…" stays for daily mode. "Show current settings" now
+  shows a Schedule line (translated interval name or daily) and the
+  next update from `next_interval_at` in interval mode; the Update
+  time line only appears in daily mode.
+- i18n: 7 new UI keys (schedule, schedule_daily, interval_1h/6h/12h/24h,
+  schedule_label) in all 32 languages (AI-written, same convention as
+  before); UI_KEYS now 65. The i18n completeness test covers them.
+- Tests: 6 new tests in test_autoupdate.lua (is_interval,
+  interval_seconds, next_interval_at, interval gap in should_update,
+  config accepts/rejects intervals, default 0). Suite: 134 passed,
+  0 failed (was 128). Python PNG check passed.
+- Docs: README Automatic updates section rewritten for schedules,
+  config example gains auto_update_interval, docs/api/autoupdate.md
+  (new functions + notes), docs/api/main.md (scheduleAutoUpdate /
+  maybeAutoUpdate / setAutoUpdateInterval + the previously missing
+  Auto-update… row in the menu table), plus 5 stale "31 supported"
+  references fixed to 32 (config.md, weather-codes.md, font5x7.md).
+- Emulator run 8 (verification of the schedule submenu, interval pick
+  + persistence, settings display, silent skip with no Wi-Fi) was
+  delegated to a subagent; report pending in emulator-test/TEST-REPORT-v8.md.
