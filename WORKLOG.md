@@ -973,3 +973,14 @@ light snow), both fixed locally (not pushed):
   and to ~/workspace/your_files/screenshots-upload/ as screensaver-{uk,bg,mk}.png.
 - Docs updated: docs/api/font5x7.md, README language note, docs/api/i18n.md.
 - Pushed 2026-12-11 in b1385286 ("Add native Cyrillic glyphs to the bitmap font (128 passed)", 64 files, verified head).
+
+## Screenshots folder on GitHub (2026-12-11, pushed in 6898261)
+
+- Artem asked for the screenshots folder to be created in the GitHub repo.
+  Git does not track empty folders, and the push tooling is text-only (no
+  binary PNG upload), so the folder was created with a README.md inside it
+  (docs/screenshots/README.md) listing the 8 screenshots and how to upload
+  them. The PNG files themselves still need the web UI: open
+  docs/screenshots on GitHub, Add file -> Upload files, drop the PNGs from
+  ~/workspace/your_files/screenshots-upload/.
+- Tests re-run before pushing: 128 passed, 0 failed.

@@ -30,12 +30,24 @@ screensaver design. See [Configuration](#configuration).
 
 Sample sleep-screen image (test data — Warsaw, −3 °C, light snow):
 
-![Sample weather screensaver: Warsaw, −3 °C, light snow, 3-day forecast](<img width="536" height="724" alt="4c20e4e0-3d17-4623-800e-b4c1f8d991d7" src="https://github.com/user-attachments/assets/f7b9e3ad-7f46-4f2b-a3b4-01be6de40688" />)
+![Sample weather screensaver: Warsaw, −3 °C, light snow, 3-day forecast](docs/screenshots/sample-screensaver.png)
+
+More examples in the same Classic design, all in
+[`docs/screenshots/`](docs/screenshots/):
+
+- [English](docs/screenshots/screensaver-en.png)
+- [Polish](docs/screenshots/screensaver-pl.png)
+- [Greek](docs/screenshots/screensaver-el.png) — transliterated to Latin
+- [Ukrainian](docs/screenshots/screensaver-uk.png) — native Cyrillic
+- [Bulgarian](docs/screenshots/screensaver-bg.png) — native Cyrillic
+- [Macedonian](docs/screenshots/screensaver-mk.png) — native Cyrillic
 
 Where to find the plugin in the KOReader menu — it is **not** in the
 top-level ≡ menu, it lives directly in the Tools tab (≡ → Tools →
 Weather Screensaver). On a Paperwhite 4 the Tools list paginates, so
 the entry is on page 2, right after the “More tools” row.
+
+![Weather Screensaver submenu in the Tools tab](docs/screenshots/menu-submenu.png)
 
 > **Status: v0.1, untested on a real device.** All pure logic is unit
 > tested (see [Tests](#tests)); the menu, location picker, city-search
